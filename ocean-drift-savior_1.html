@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ocean Drift Savior</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:      #07111c;
+    --surface: #0d1e2e;
+    --border:  #1a3349;
+    --muted:   #2a4a62;
+    --dim:     #4a7a96;
+    --text:    #c2ddef;
+    --bright:  #e8f4fc;
+    --accent:  #2cb4c8;
+    --safe:    #3dd68c;
+    --warn:    #f5a623;
+    --danger:  #e05252;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(44,180,200,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(44,180,200,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+  .header-top { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.4rem; }
+  h1 { font-family: 'IBM Plex Mono', monospace; font-size: clamp(1.3rem, 4vw, 1.8rem); font-weight: 700; color: var(--accent); }
+  .version-tag { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); border: 1px solid var(--border); padding: 0.15rem 0.5rem; border-radius: 3px; }
+  .tagline { font-size: 0.92rem; color: var(--dim); line-height: 1.5; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .panel-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); margin-bottom: 0.9rem; }
+  .field { margin-bottom: 1.25rem; }
+  label { display: block; font-size: 0.8rem; font-weight: 500; color: var(--dim); margin-bottom: 0.4rem; }
+  input[type="text"] {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--bright); font-family: 'IBM Plex Mono', monospace; font-size: 0.88rem;
+    padding: 0.65rem 0.85rem; border-radius: 5px; outline: none; transition: border-color 0.15s;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  .field-hint { font-size: 0.72rem; color: var(--muted); margin-top: 0.35rem; font-family: 'IBM Plex Mono', monospace; }
+  .btn-primary {
+    width: 100%; margin-top: 1.25rem; padding: 0.8rem 1.5rem;
+    font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; font-weight: 700;
+    letter-spacing: 0.05em; color: #07111c; background: var(--accent);
+    border: none; border-radius: 5px; cursor: pointer; transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .meter-row { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+  .meter-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); white-space: nowrap; letter-spacing: 0.08em; text-transform: uppercase; }
+  .meter-track { flex: 1; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 2px; width: 0%; transition: width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .meter-pct { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; font-weight: 700; min-width: 2.5rem; text-align: right; }
+  #output { display: none; }
+  .output-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.1rem; }
+  .result-block { border-left: 2px solid var(--border); padding: 0.9rem 1.1rem; margin-bottom: 0.85rem; background: var(--bg); border-radius: 0 5px 5px 0; }
+  .result-block.green  { border-left-color: var(--safe); }
+  .result-block.yellow { border-left-color: var(--warn); }
+  .result-block.red    { border-left-color: var(--danger); }
+  .result-block.blue   { border-left-color: var(--accent); }
+  .result-block.purple { border-left-color: #9b7ef8; }
+  .result-label { font-family: 'IBM Plex Mono', monospace; font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem; }
+  .green  .result-label { color: var(--safe); }
+  .yellow .result-label { color: var(--warn); }
+  .red    .result-label { color: var(--danger); }
+  .blue   .result-label { color: var(--accent); }
+  .purple .result-label { color: #9b7ef8; }
+  .result-body { font-size: 0.875rem; line-height: 1.7; color: var(--text); }
+  .result-body p + p { margin-top: 0.4rem; }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem; font-family: 'IBM Plex Mono', monospace; font-size: 0.78rem; margin-bottom: 0.6rem; }
+  .meta-item { color: var(--dim); }
+  .meta-value { color: var(--bright); font-weight: 500; }
+  .status-pill { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 3px; font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; font-weight: 700; }
+  .btn-copy { font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem; background: transparent; border: 1px solid var(--border); color: var(--dim); padding: 0.35rem 0.75rem; border-radius: 4px; cursor: pointer; transition: border-color 0.15s, color 0.15s; letter-spacing: 0.05em; }
+  .btn-copy:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-copy.copied { border-color: var(--safe); color: var(--safe); }
+  .disclaimer { font-size: 0.72rem; color: var(--muted); line-height: 1.6; border-top: 1px solid var(--border); padding-top: 0.85rem; margin-top: 0.5rem; font-family: 'IBM Plex Mono', monospace; }
+  .disclaimer strong { color: var(--warn); }
+  .resolve-note { font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; color: var(--muted); padding: 0.5rem 0.75rem; background: rgba(44,180,200,0.05); border: 1px solid rgba(44,180,200,0.1); border-radius: 4px; margin-bottom: 1rem; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-5px)} 40%{transform:translateX(5px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+  .shake { animation: shake 0.35s ease; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-top">
+      <h1>🌊 Ocean Drift Savior</h1>
+      <span class="version-tag">v2.0</span>
+    </div>
+    <p class="tagline">Lost in the Ocean? Here's Where to Drift (or Not) — type any location on Earth and get real current intelligence. No ocean selection needed.</p>
+  </header>
+
+  <div class="panel">
+    <div class="panel-label">Where Are You?</div>
+    <div class="field">
+      <label for="location-input">Location — city, country, region, coast, island, or coordinates</label>
+      <input type="text" id="location-input"
+        placeholder="e.g. Lagos Nigeria · 35°N 140°E · off the coast of Chile · Maldives · North Sea · Vladivostok…"
+        autocomplete="off" spellcheck="false"/>
+      <div class="field-hint">// any place on Earth that's near water. Landlocked? We'll still try. Decimal coords work: 28.5, -89.2</div>
+    </div>
+    <button class="btn-primary" onclick="analyzeLocation()">🧭 Tell Me Where to Swim / Drift</button>
+    <div class="meter-row">
+      <span class="meter-label">Survival odds</span>
+      <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+      <span class="meter-pct" id="meterPct">—</span>
+    </div>
+  </div>
+
+  <div id="output">
+    <div class="panel">
+      <div class="output-header">
+        <div class="panel-label" style="margin:0">Analysis Output</div>
+        <button class="btn-copy" id="copyBtn" onclick="copyOutput()">📋 Copy</button>
+      </div>
+      <div id="output-content"></div>
+      <div class="disclaimer">
+        <strong>⚠ DISCLAIMER:</strong> Educational/entertainment only — not real navigation advice.
+        In actual emergencies: activate your <strong>EPIRB/PLB</strong>, use a <strong>GPS device</strong>, contact the <strong>Coast Guard</strong> or <strong>MRCC</strong> for your region.
+        Ocean currents shift seasonally and with weather. This tool uses general patterns, not live data.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// LOCATION DATABASE
+// Maps place names → approximate [lat, lon]
+// Covers ~600+ places: cities, countries, islands, regions, bodies of water
+// ═══════════════════════════════════════════════════════════════
+const PLACES = {
+  // ── USA ──
+  "new york": [40.7, -74.0], "nyc": [40.7, -74.0], "manhattan": [40.8, -74.0],
+  "los angeles": [34.0, -118.2], "la": [34.0, -118.2], "long beach": [33.8, -118.2],
+  "san francisco": [37.8, -122.4], "sf": [37.8, -122.4], "bay area": [37.5, -122.2],
+  "san diego": [32.7, -117.2], "santa barbara": [34.4, -119.7],
+  "seattle": [47.6, -122.3], "tacoma": [47.3, -122.4], "olympia": [47.0, -122.9],
+  "portland": [45.5, -122.7],
+  "miami": [25.8, -80.2], "fort lauderdale": [26.1, -80.1], "west palm beach": [26.7, -80.1],
+  "jacksonville": [30.3, -81.7], "tampa": [27.9, -82.5], "orlando": [28.5, -81.4],
+  "key west": [24.6, -81.8], "florida keys": [24.8, -81.2],
+  "houston": [29.8, -95.4], "galveston": [29.3, -94.8],
+  "new orleans": [30.0, -90.1], "baton rouge": [30.4, -91.2],
+  "mobile": [30.7, -88.1], "biloxi": [30.4, -88.9],
+  "charleston": [32.8, -79.9], "savannah": [32.1, -81.1],
+  "norfolk": [36.9, -76.3], "virginia beach": [36.8, -76.0],
+  "baltimore": [39.3, -76.6], "annapolis": [39.0, -76.5],
+  "boston": [42.4, -71.1], "cape cod": [41.7, -70.0], "nantucket": [41.3, -70.1],
+  "providence": [41.8, -71.4], "newport": [41.5, -71.3],
+  "portland maine": [43.7, -70.3], "bar harbor": [44.4, -68.2],
+  "honolulu": [21.3, -157.8], "oahu": [21.5, -158.0], "maui": [20.8, -156.3],
+  "big island": [19.6, -155.5], "hawaii": [20.0, -156.0], "kauai": [22.1, -159.5],
+  "anchorage": [61.2, -149.9], "juneau": [58.3, -134.4], "kodiak": [57.8, -152.4],
+  "dutch harbor": [53.9, -166.5], "nome": [64.5, -165.4], "barrow": [71.3, -156.8],
+  "sitka": [57.1, -135.3],
+  "baja california": [28.0, -113.0], "la paz": [24.1, -110.3], "cabo san lucas": [22.9, -109.9],
+  "puerto vallarta": [20.6, -105.2], "manzanillo": [19.1, -104.3],
+  "acapulco": [16.9, -99.9], "salina cruz": [16.2, -95.2],
+
+  // ── MEXICO / CENTRAL AMERICA ──
+  "mexico city": [19.4, -99.1], "cancun": [21.2, -86.8], "cozumel": [20.5, -86.9],
+  "playa del carmen": [20.6, -87.1], "veracruz": [19.2, -96.1],
+  "tampico": [22.3, -97.9], "merida": [21.0, -89.6],
+  "guatemala city": [14.6, -90.5], "belize city": [17.3, -88.2],
+  "san jose costa rica": [9.9, -84.1], "limon": [10.0, -83.0], "puntarenas": [10.0, -84.8],
+  "panama city": [8.9, -79.5], "colon": [9.4, -79.9],
+  "managua": [12.1, -86.3], "san salvador": [13.7, -89.2], "tegucigalpa": [14.1, -87.2],
+
+  // ── CARIBBEAN ──
+  "havana": [23.1, -82.4], "cuba": [22.0, -80.0],
+  "santo domingo": [18.5, -69.9], "dominican republic": [19.0, -70.7],
+  "port au prince": [18.5, -72.3], "haiti": [19.0, -72.3],
+  "san juan": [18.5, -66.1], "puerto rico": [18.2, -66.6],
+  "kingston": [17.9, -76.8], "jamaica": [18.1, -77.3],
+  "nassau": [25.1, -77.4], "bahamas": [24.0, -76.0], "andros": [24.5, -77.8],
+  "bermuda": [32.3, -64.8],
+  "bridgetown": [13.1, -59.6], "barbados": [13.2, -59.6],
+  "port of spain": [10.7, -61.5], "trinidad": [10.5, -61.3], "tobago": [11.2, -60.7],
+  "willemstad": [12.1, -68.9], "curacao": [12.2, -69.0], "aruba": [12.5, -70.0],
+  "georgetown guyana": [6.8, -58.2], "paramaribo": [5.9, -55.2],
+  "st lucia": [13.9, -61.0], "martinique": [14.7, -61.0], "guadeloupe": [16.3, -61.6],
+  "antigua": [17.1, -61.8], "st kitts": [17.3, -62.7],
+  "st thomas": [18.3, -65.0], "st maarten": [18.1, -63.1],
+  "cayman islands": [19.3, -81.4], "grand cayman": [19.3, -81.4],
+  "turks and caicos": [21.7, -72.0],
+
+  // ── SOUTH AMERICA ──
+  "bogota": [4.7, -74.1], "cartagena": [10.4, -75.5], "barranquilla": [11.0, -74.8],
+  "caracas": [10.5, -66.9], "maracaibo": [10.7, -71.6], "cumana": [10.5, -64.2],
+  "cayenne": [4.9, -52.3],
+  "belem": [-1.5, -48.5], "sao luis": [-2.5, -44.3], "fortaleza": [-3.7, -38.5],
+  "natal": [-5.8, -35.2], "recife": [-8.1, -34.9], "maceio": [-9.7, -35.7],
+  "salvador": [-13.0, -38.5], "rio de janeiro": [-22.9, -43.2], "sao paulo": [-23.5, -46.6],
+  "santos": [-23.9, -46.3], "florianopolis": [-27.6, -48.5], "porto alegre": [-30.0, -51.2],
+  "montevideo": [-34.9, -56.2], "uruguay": [-33.0, -56.0],
+  "buenos aires": [-34.6, -58.4], "mar del plata": [-38.0, -57.5],
+  "bahia blanca": [-38.7, -62.3], "puerto madryn": [-42.8, -65.0],
+  "ushuaia": [-54.8, -68.3], "punta arenas": [-53.2, -70.9],
+  "lima": [-12.1, -77.0], "callao": [-12.1, -77.1], "trujillo peru": [-8.1, -79.0],
+  "guayaquil": [-2.2, -79.9], "manta": [-1.0, -80.7], "quito": [-0.2, -78.5],
+  "galapagos": [-0.6, -90.3],
+  "valparaiso": [-33.0, -71.6], "santiago": [-33.5, -70.7], "antofagasta": [-23.7, -70.4],
+  "iquique": [-20.2, -70.1], "arica": [-18.5, -70.3],
+
+  // ── WESTERN EUROPE ──
+  "london": [51.5, -0.1], "dover": [51.1, 1.3], "portsmouth": [50.8, -1.1],
+  "plymouth": [50.4, -4.1], "bristol": [51.5, -2.6], "southampton": [50.9, -1.4],
+  "liverpool": [53.4, -3.0], "glasgow": [55.9, -4.3], "edinburgh": [56.0, -3.2],
+  "aberdeen": [57.1, -2.1], "inverness": [57.5, -4.2],
+  "belfast": [54.6, -5.9], "dublin": [53.3, -6.3], "cork": [51.9, -8.5], "galway": [53.3, -9.1],
+  "amsterdam": [52.4, 4.9], "rotterdam": [51.9, 4.5], "the hague": [52.1, 4.3],
+  "hamburg": [53.6, 10.0], "bremen": [53.1, 8.8], "kiel": [54.3, 10.1],
+  "copenhagen": [55.7, 12.6], "aarhus": [56.2, 10.2], "aalborg": [57.0, 9.9],
+  "oslo": [59.9, 10.8], "bergen": [60.4, 5.3], "stavanger": [59.0, 5.7],
+  "trondheim": [63.4, 10.4], "tromso": [69.7, 18.9],
+  "stockholm": [59.3, 18.1], "gothenburg": [57.7, 11.9], "malmo": [55.6, 13.0],
+  "helsinki": [60.2, 25.0], "turku": [60.5, 22.3],
+  "lisbon": [38.7, -9.1], "porto": [41.2, -8.6], "faro": [37.0, -7.9],
+  "madrid": [40.4, -3.7], "barcelona": [41.4, 2.2], "bilbao": [43.3, -2.9],
+  "san sebastian": [43.3, -1.9], "valencia": [39.5, -0.4], "alicante": [38.3, -0.5],
+  "malaga": [36.7, -4.4], "algeciras": [36.1, -5.5], "cadiz": [36.5, -6.3],
+  "seville": [37.4, -6.0],
+  "paris": [48.9, 2.3], "marseille": [43.3, 5.4], "nice": [43.7, 7.3],
+  "bordeaux": [44.8, -0.6], "brest": [48.4, -4.5], "nantes": [47.2, -1.6],
+  "brussels": [50.8, 4.4],
+
+  // ── MEDITERRANEAN ──
+  "rome": [41.9, 12.5], "naples": [40.8, 14.3], "palermo": [38.1, 13.4],
+  "genoa": [44.4, 8.9], "venice": [45.4, 12.3], "trieste": [45.6, 13.8],
+  "bari": [41.1, 16.9], "catania": [37.5, 15.1], "messina": [38.2, 15.6],
+  "athens": [38.0, 23.7], "piraeus": [37.9, 23.6], "thessaloniki": [40.6, 23.0],
+  "heraklion": [35.3, 25.1], "crete": [35.2, 24.9], "rhodes": [36.4, 28.2],
+  "corfu": [39.6, 19.9], "mykonos": [37.4, 25.4], "santorini": [36.4, 25.4],
+  "valletta": [35.9, 14.5], "malta": [35.9, 14.4],
+  "tunis": [36.8, 10.2], "sfax": [34.7, 10.8], "bizerte": [37.3, 9.9],
+  "algiers": [36.8, 3.1], "oran": [35.7, -0.6],
+  "tripoli": [32.9, 13.2], "benghazi": [32.1, 20.1],
+  "cairo": [30.0, 31.2], "alexandria": [31.2, 29.9], "port said": [31.3, 32.3],
+  "tel aviv": [32.1, 34.8], "haifa": [32.8, 35.0], "eilat": [29.6, 34.9],
+  "beirut": [33.9, 35.5], "latakia": [35.5, 35.8],
+  "istanbul": [41.0, 29.0], "izmir": [38.4, 27.1], "ankara": [39.9, 32.9],
+  "antalya": [36.9, 30.7], "bodrum": [37.0, 27.4],
+  "barcelona spain": [41.4, 2.2], "ibiza": [39.0, 1.4], "majorca": [39.6, 2.9],
+
+  // ── AFRICA (ATLANTIC COAST) ──
+  "casablanca": [33.6, -7.6], "rabat": [34.0, -6.8], "agadir": [30.4, -9.6],
+  "laayoune": [27.2, -13.2], "dakhla": [23.7, -15.9],
+  "dakar": [14.7, -17.4], "banjul": [13.5, -16.6],
+  "conakry": [9.5, -13.7], "freetown": [8.5, -13.2],
+  "monrovia": [6.3, -10.8], "abidjan": [5.3, -4.0],
+  "accra": [5.6, -0.2], "tema": [5.7, 0.0], "takoradi": [4.9, -1.8],
+  "lagos": [6.5, 3.4], "port harcourt": [4.8, 7.0],
+  "douala": [4.1, 9.7], "libreville": [0.4, 9.5],
+  "luanda": [-8.8, 13.2], "lobito": [-12.4, 13.5],
+  "cape town": [-33.9, 18.4], "port elizabeth": [-33.9, 25.6],
+  "durban": [-29.9, 31.0], "east london": [-33.0, 27.9],
+
+  // ── AFRICA (INDIAN OCEAN COAST) ──
+  "mombasa": [-4.1, 39.7], "dar es salaam": [-6.8, 39.3], "zanzibar": [-6.2, 39.2],
+  "maputo": [-25.9, 32.6], "beira": [-19.8, 34.8],
+  "antananarivo": [-18.9, 47.5], "madagascar": [-20.0, 47.0], "toamasina": [-18.2, 49.4],
+  "reunion": [-21.1, 55.5], "mauritius": [-20.2, 57.5], "port louis": [-20.2, 57.5],
+  "seychelles": [-4.7, 55.5], "victoria seychelles": [-4.6, 55.5],
+  "djibouti": [11.6, 43.1], "mogadishu": [2.0, 45.3], "berbera": [10.4, 45.0],
+
+  // ── MIDDLE EAST / INDIAN OCEAN ──
+  "oman": [23.6, 58.6], "muscat": [23.6, 58.6], "salalah": [17.0, 54.1],
+  "dubai": [25.2, 55.3], "abu dhabi": [24.5, 54.4], "sharjah": [25.4, 55.4],
+  "doha": [25.3, 51.5], "qatar": [25.3, 51.5],
+  "kuwait city": [29.4, 48.0], "kuwait": [29.4, 48.0],
+  "bahrain": [26.2, 50.6], "manama": [26.2, 50.6],
+  "karachi": [24.9, 67.0], "gwadar": [25.1, 62.3],
+  "mumbai": [19.1, 72.9], "goa": [15.5, 73.8], "kochi": [10.0, 76.2],
+  "chennai": [13.1, 80.3], "pondicherry": [11.9, 79.8],
+  "colombo": [6.9, 79.9], "sri lanka": [7.9, 80.7],
+  "maldives": [4.2, 73.5], "male": [4.2, 73.5],
+  "lakshadweep": [10.5, 72.6],
+
+  // ── SOUTH / SOUTHEAST ASIA ──
+  "chittagong": [22.4, 91.8], "dhaka": [23.8, 90.4],
+  "yangon": [16.8, 96.2], "rangoon": [16.8, 96.2],
+  "bangkok": [13.8, 100.5], "pattaya": [12.9, 100.9], "phuket": [8.0, 98.4],
+  "penang": [5.4, 100.3], "kuala lumpur": [3.1, 101.7], "port klang": [3.0, 101.4],
+  "singapore": [1.3, 103.8],
+  "jakarta": [-6.2, 106.8], "surabaya": [-7.3, 112.7], "bali": [-8.4, 115.2],
+  "denpasar": [-8.7, 115.2], "lombok": [-8.6, 116.3],
+  "makassar": [-5.1, 119.4], "manado": [1.5, 124.8], "papua": [-4.0, 136.0],
+  "manila": [14.6, 121.0], "cebu": [10.3, 123.9], "davao": [7.1, 125.6],
+  "zamboanga": [6.9, 122.1],
+  "ho chi minh city": [10.8, 106.7], "saigon": [10.8, 106.7], "da nang": [16.1, 108.2],
+  "haiphong": [20.9, 106.7], "hanoi": [21.0, 105.8],
+  "phnom penh": [11.6, 104.9],
+  "brunei": [4.9, 114.9],
+  "timor leste": [-8.9, 125.7], "dili": [-8.6, 125.6],
+
+  // ── EAST ASIA ──
+  "hong kong": [22.3, 114.2], "guangzhou": [23.1, 113.3], "shenzhen": [22.5, 114.1],
+  "xiamen": [24.5, 118.1], "fuzhou": [26.1, 119.3], "ningbo": [29.9, 121.5],
+  "shanghai": [31.2, 121.5], "qingdao": [36.1, 120.4], "tianjin": [39.1, 117.2],
+  "dalian": [38.9, 121.6], "beijing": [39.9, 116.4],
+  "taipei": [25.0, 121.5], "kaohsiung": [22.6, 120.3], "taiwan": [23.7, 121.0],
+  "seoul": [37.6, 127.0], "busan": [35.1, 129.0], "incheon": [37.5, 126.6],
+  "jeju": [33.5, 126.5],
+  "tokyo": [35.7, 139.7], "yokohama": [35.4, 139.6], "osaka": [34.7, 135.5],
+  "kobe": [34.7, 135.2], "nagoya": [35.2, 136.9], "fukuoka": [33.6, 130.4],
+  "nagasaki": [32.7, 129.9], "hiroshima": [34.4, 132.5], "kagoshima": [31.6, 130.6],
+  "naha okinawa": [26.2, 127.7], "okinawa": [26.3, 127.8],
+  "vladivostok": [43.1, 131.9], "sakhalin": [51.0, 143.0],
+  "pyongyang": [39.0, 125.8],
+
+  // ── PACIFIC ISLANDS ──
+  "guam": [13.5, 144.8], "saipan": [15.2, 145.8], "palau": [7.5, 134.6],
+  "yap": [9.5, 138.1], "chuuk": [7.4, 151.9], "pohnpei": [6.9, 158.2],
+  "majuro": [7.1, 171.4], "marshall islands": [7.1, 171.4],
+  "nauru": [-0.5, 166.9], "kiribati": [1.9, -157.4], "tarawa": [1.4, 173.0],
+  "tuvalu": [-8.5, 179.2], "funafuti": [-8.5, 179.2],
+  "fiji": [-18.1, 178.4], "suva": [-18.1, 178.4], "nadi": [-17.8, 177.4],
+  "vanuatu": [-15.4, 167.0], "port vila": [-17.7, 168.3],
+  "solomon islands": [-9.4, 160.1], "honiara": [-9.4, 160.0],
+  "papua new guinea": [-6.3, 143.9], "port moresby": [-9.5, 147.2],
+  "tonga": [-21.2, -175.2], "nuku'alofa": [-21.1, -175.2],
+  "samoa": [-13.8, -172.1], "apia": [-13.8, -172.1],
+  "american samoa": [-14.3, -170.7],
+  "french polynesia": [-17.7, -149.4], "papeete": [-17.5, -149.6], "tahiti": [-17.7, -149.4],
+  "cook islands": [-21.2, -159.8], "rarotonga": [-21.2, -159.8],
+  "niue": [-19.1, -169.9], "tokelau": [-9.2, -171.8],
+  "new caledonia": [-21.3, 165.6], "noumea": [-22.3, 166.4],
+  "wallis and futuna": [-13.3, -176.2],
+  "midway": [28.2, -177.4], "wake island": [19.3, 166.6],
+  "johnston atoll": [16.7, -169.5],
+  "pitcairn island": [-25.1, -130.1],
+  "easter island": [-27.1, -109.3], "galapagos ecuador": [-0.6, -90.4],
+
+  // ── AUSTRALIA / NZ ──
+  "sydney": [-33.9, 151.2], "newcastle australia": [-32.9, 151.8],
+  "wollongong": [-34.4, 150.9], "canberra": [-35.3, 149.1],
+  "melbourne": [-37.8, 145.0], "geelong": [-38.1, 144.4],
+  "adelaide": [-34.9, 138.6], "port lincoln": [-34.7, 135.9],
+  "perth": [-31.9, 115.9], "fremantle": [-32.1, 115.7], "albany": [-35.0, 117.9],
+  "broome": [-17.9, 122.2], "darwin": [-12.5, 130.8], "katherine": [-14.5, 132.3],
+  "townsville": [-19.3, 146.8], "cairns": [-16.9, 145.8], "rockhampton": [-23.4, 150.5],
+  "brisbane": [-27.5, 153.0], "gold coast": [-28.0, 153.4], "sunshine coast": [-26.7, 153.1],
+  "hobart": [-42.9, 147.3],
+  "auckland": [-36.9, 174.8], "wellington": [-41.3, 174.8], "christchurch": [-43.5, 172.6],
+  "dunedin": [-45.9, 170.5], "invercargill": [-46.4, 168.4],
+  "napier": [-39.5, 176.9], "palmerston north": [-40.4, 175.6],
+
+  // ── NORTH ATLANTIC ISLANDS ──
+  "reykjavik": [64.1, -21.9], "iceland": [65.0, -18.0], "akureyri": [65.7, -18.1],
+  "torshavn": [62.0, -6.8], "faroe islands": [62.0, -7.0],
+  "lerwick": [60.2, -1.1], "shetland": [60.2, -1.1], "orkney": [59.0, -3.0],
+  "azores": [37.7, -25.7], "ponta delgada": [37.7, -25.7], "horta azores": [38.5, -28.6],
+  "madeira": [32.7, -17.0], "funchal": [32.6, -16.9],
+  "canary islands": [28.3, -15.6], "las palmas": [28.1, -15.4], "tenerife": [28.3, -16.6],
+  "cape verde": [15.1, -23.6], "praia": [14.9, -23.5],
+  "st helena": [-15.9, -5.7], "ascension island": [-7.9, -14.4],
+  "tristan da cunha": [-37.1, -12.3],
+  "falkland islands": [-51.7, -59.5], "stanley": [-51.7, -57.9],
+  "south georgia": [-54.3, -36.5],
+
+  // ── SCANDINAVIA / ARCTIC ──
+  "murmansk": [68.9, 33.1], "archangel": [64.5, 40.6], "arkhangelsk": [64.5, 40.6],
+  "svalbard": [78.2, 15.6], "longyearbyen": [78.2, 15.6],
+  "jan mayen": [71.0, -8.3],
+  "nuuk": [64.2, -51.7], "greenland": [72.0, -40.0], "thule": [77.5, -69.2],
+
+  // ── RUSSIA / NORTH PACIFIC ──
+  "magadan": [59.6, 150.8], "petropavlovsk": [53.0, 158.7], "kamchatka": [53.0, 158.7],
+  "khabarovsk": [48.5, 135.1],
+  "yuzhno sakhalinsk": [46.9, 142.7],
+  "wrangel island": [71.0, -178.5],
+
+  // ── INDIAN OCEAN ISLANDS / REMOTE ──
+  "chagos": [-6.4, 71.4], "diego garcia": [-7.3, 72.4],
+  "cocos keeling": [-12.2, 96.8], "christmas island": [-10.5, 105.7],
+  "heard island": [-53.1, 73.5], "amsterdam island": [-37.8, 77.6],
+  "kerguelen": [-49.4, 69.2],
+  "rodriguez island": [-19.7, 63.4],
+  "comoros": [-11.6, 43.3], "moroni": [-11.7, 43.3],
+  "mayotte": [-12.8, 45.2],
+
+  // ── OCEAN REGIONS (named as places) ──
+  "north sea": [56.0, 3.0],
+  "english channel": [50.5, 1.0], "strait of dover": [51.1, 1.3],
+  "irish sea": [53.5, -5.0],
+  "bay of biscay": [45.0, -5.0],
+  "strait of gibraltar": [35.9, -5.4],
+  "mediterranean sea": [35.0, 18.0],
+  "adriatic sea": [43.0, 16.0],
+  "aegean sea": [38.0, 25.0],
+  "black sea": [43.0, 34.0], "istanbul strait": [41.0, 29.0],
+  "red sea": [20.0, 38.0], "gulf of aden": [12.0, 45.0],
+  "arabian sea": [15.0, 65.0],
+  "bay of bengal": [15.0, 87.0],
+  "andaman sea": [12.0, 96.0],
+  "south china sea": [14.0, 115.0],
+  "east china sea": [28.0, 125.0],
+  "sea of japan": [40.0, 135.0], "japan sea": [40.0, 135.0],
+  "yellow sea": [35.0, 122.0],
+  "sea of okhotsk": [54.0, 148.0],
+  "bering sea": [58.0, -175.0], "bering strait": [65.5, -168.5],
+  "gulf of alaska": [57.0, -148.0],
+  "gulf of mexico": [24.0, -90.0],
+  "caribbean sea": [15.0, -75.0],
+  "sargasso sea": [30.0, -63.0],
+  "labrador sea": [57.0, -53.0],
+  "north atlantic": [45.0, -35.0],
+  "south atlantic": [-20.0, -20.0],
+  "north pacific": [40.0, -175.0],
+  "south pacific": [-20.0, -140.0],
+  "central pacific": [10.0, -170.0],
+  "west pacific": [10.0, 150.0],
+  "indian ocean": [-10.0, 75.0],
+  "southern ocean": [-60.0, 0.0],
+  "arctic ocean": [85.0, 0.0],
+  "coral sea": [-18.0, 155.0],
+  "tasman sea": [-38.0, 160.0],
+  "timor sea": [-12.0, 128.0],
+  "strait of malacca": [3.0, 101.0],
+  "lombok strait": [-8.5, 115.5],
+  "banda sea": [-5.0, 128.0],
+  "celebes sea": [4.0, 122.0],
+  "philippine sea": [15.0, 135.0],
+  "mariana trench": [18.0, 147.0],
+  "great barrier reef": [-18.0, 148.0],
+  "mozambique channel": [-18.0, 41.0],
+  "gulf of guinea": [2.0, 3.0],
+  "drake passage": [-58.0, -65.0],
+  "cape horn": [-55.9, -67.3],
+  "cape of good hope": [-34.4, 18.5],
+  "suez canal": [30.5, 32.3],
+  "panama canal": [9.1, -79.7],
+  "strait of hormuz": [26.5, 56.3],
+  "persian gulf": [26.5, 51.6],
+  "gulf of oman": [22.0, 58.0],
+
+  // ── ADDITIONAL CITIES / ISLANDS ──
+  "dakar senegal": [14.7, -17.4],
+  "macao": [22.2, 113.5], "macau": [22.2, 113.5],
+  "jeju island": [33.5, 126.5], "tsushima": [34.4, 129.4],
+  "osaka japan": [34.7, 135.5],
+  "colombo sri lanka": [6.9, 79.9],
+  "maldive islands": [4.2, 73.5],
+  "andaman islands": [12.0, 92.8], "nicobar islands": [7.5, 93.7],
+  "laccadive sea": [10.0, 76.0],
+  "aden": [12.8, 45.0], "hodeidah": [14.8, 43.0], "sana'a": [15.4, 44.2],
+  "berbera somalia": [10.4, 45.0],
+  "cape town south africa": [-33.9, 18.4],
+  "walvis bay": [-22.9, 14.5], "luderitz": [-26.6, 15.2],
+  "nosy be": [-13.3, 48.3],
+  "pemba island": [-5.0, 39.8],
+  "zanzibar island": [-6.2, 39.2],
+  "lamu": [-2.3, 40.9],
+  "aden gulf": [12.0, 48.0],
+  "socotra": [12.5, 54.0],
+  "abu dhabi uae": [24.5, 54.4],
+  "hormuz island": [27.1, 56.5],
+  "kish island": [26.5, 54.0],
+  "bahrain island": [26.2, 50.6],
+  "lake titicaca": [-15.9, -69.3],
+  "tropic of cancer": [23.5, 0.0],
+  "tropic of capricorn": [-23.5, 0.0],
+  "equator": [0.0, 0.0]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// OCEAN CURRENT ZONES
+// Each zone: bounding box [minLat, maxLat, minLon, maxLon]
+// plus current data. Zones evaluated in priority order.
+// ═══════════════════════════════════════════════════════════════
+
+const ZONES = [
+  // ── ARCTIC ──
+  {
+    name: "Arctic Ocean", id: "arctic",
+    test: (la,lo) => la > 80,
+    currents: "Transpolar Drift (from Siberia toward Greenland), Beaufort Gyre (clockwise), East Greenland Current (southward)",
+    follow: "Transpolar Drift flows from the Russian side toward Greenland and Iceland. It is slow (~5km/day) but consistent. Aim for Greenland's east coast or the Svalbard archipelago.",
+    avoid: "Beaufort Gyre — north of Alaska and Canada, a slow clockwise loop that recirculates ice and water for years. Getting trapped in it means staying very far north with no land in reach.",
+    funny: "You're in the Arctic Ocean. The good news: not many people end up here, so if they find a human it's big news. The bad news: the water is -2°C and will kill you in under 10 minutes. Stay on your vessel. The Transpolar Drift heads toward Greenland — you have weeks of drifting before seeing land. Signal an icebreaker. They exist. 🧊",
+    tips: ["Water is near freezing — immersion death in minutes, stay dry at all costs","Transpolar Drift: ~5km/day toward Greenland/Iceland","EPIRB/PLB coverage exists but response time is days","Icebreaker routes pass between Russia and Greenland"],
+    danger: "critical", heading: "TOWARD GREENLAND / SVALBARD"
+  },
+
+  // ── SOUTHERN OCEAN ──
+  {
+    name: "Southern Ocean / Antarctic", id: "southern",
+    test: (la,lo) => la < -55,
+    currents: "Antarctic Circumpolar Current (ACC, eastward — fastest and largest current on Earth), Antarctic Coastal Current (westward near shore), Drake Passage convergence",
+    follow: "ACC flows relentlessly eastward, encircling Antarctica at 2–4 knots. It will take you east — eventually back to a more survivable latitude. The Falkland Islands and South Georgia are possible targets. Signal everything immediately.",
+    avoid: "Moving further south toward Antarctic coastline. Nothing there will help you. The water is 0–2°C and research stations are hundreds of km apart and not staffed for maritime rescue.",
+    funny: "Southern Ocean. The roughest, most isolated body of water on Earth. The Antarctic Circumpolar Current is literally the most powerful ocean current that exists — it contains more water than all rivers on Earth combined. It will drag you east at a fair clip. The Falkland Islands and South Georgia are your best shot. You have about 90 minutes in this water before hypothermia wins. Make every second count. 🐧",
+    tips: ["Water temp: 0–4°C — survival time in water: under 30 minutes","ACC flows east at 2–4 knots — ride it toward the Falklands","Argentine and Chilean patrol ships operate in this area","Emergency beacon is your only realistic rescue tool"],
+    danger: "critical", heading: "EAST (CIRCUMPOLAR CURRENT)"
+  },
+
+  // ── MEDITERRANEAN ──
+  {
+    name: "Mediterranean Sea", id: "med",
+    test: (la,lo) => la > 30 && la < 47 && lo > -6 && lo < 42 && !(la > 40 && lo > 26 && lo < 42),
+    currents: "Atlantic inflow current (eastward along north coast), Levantine Basin circulation (clockwise), Adriatic gyre, Tyrrhenian Sea circulation",
+    follow: "Mediterranean circulation is generally eastward along the northern (European) coast. The Strait of Gibraltar attracts significant traffic. Coastal waters are well-patrolled. Distance to shore is rarely more than 200km.",
+    avoid: "Being blown south into the open central Mediterranean — crossings to North Africa are long, current is minimal, and small-craft rescue is slower than in northern waters.",
+    funny: "You're in the Mediterranean — the most historically dramatic body of water for sea disasters, and also one of the most actively patrolled. Ancient Phoenicians figured out these currents 3,000 years ago. Coast Guard, Maritime Rescue, and approximately 40 countries with naval assets are nearby. Signal loudly. Try not to be dramatic about it. ⛵",
+    tips: ["Mediterranean is small — no location is more than ~500km from shore","Traffic density is extremely high in summer months","NATO and EU naval patrols operate continuously","Mistral and Tramontane winds can be severe — sea state affects signaling"],
+    danger: "low", heading: "TOWARD NEAREST COASTLINE"
+  },
+
+  // ── BLACK SEA ──
+  {
+    name: "Black Sea", id: "black",
+    test: (la,lo) => la > 41 && la < 47 && lo > 28 && lo < 42,
+    currents: "Rim Current (counterclockwise, along both coasts), basin gyres",
+    follow: "Rim Current flows counterclockwise — counterintuitively, follow the northern coast if you're in the north, southern coast if south. This is a semi-enclosed sea; all shores are within 300km.",
+    avoid: "Getting caught in the two interior gyres (NW and SE basins) — slow circular currents that can keep you away from shore longer than expected.",
+    funny: "Black Sea! Semi-enclosed, surrounded by Turkey, Bulgaria, Romania, Ukraine, Russia, and Georgia. Six countries mean six chances of being found. The Rim Current cycles counterclockwise around the edge. The longest distance to shore is about 270km. You've arguably landed in the best possible inland sea for getting rescued. 🇹🇷",
+    tips: ["Maximum distance to shore: ~270km","Multiple coast guards — Turkish, Romanian, Ukrainian, Russian, Georgian","Rim Current follows both coastlines counterclockwise","Bosphorus leads to Mediterranean — major shipping convergence"],
+    danger: "medium", heading: "COUNTERCLOCKWISE TOWARD NEAREST COAST"
+  },
+
+  // ── RED SEA ──
+  {
+    name: "Red Sea", id: "red",
+    test: (la,lo) => la > 12 && la < 30 && lo > 32 && lo < 44,
+    currents: "Seasonal reversal: NW winds drive surface current NW in winter, SE trade winds drive it SE in summer. Tidal currents significant near narrows.",
+    follow: "Red Sea is narrow — max 355km wide. Your nearest shore is your best bet. Shipping traffic between Europe and Asia is extremely dense — Suez Canal route. Signal any tanker or container ship.",
+    avoid: "In summer, avoid drifting north toward Suez if you're already well south — the current reverses and you'd be fighting it. Head for Yemen or Saudi coast depending on position.",
+    funny: "Red Sea — one of the world's busiest shipping lanes because of the Suez Canal. Literally hundreds of ships per day pass through here. If a ship hasn't spotted you within 24 hours, you are either very unlucky or have forgotten to wave. Also: it's very hot. Shade and water are priorities. 🚢",
+    tips: ["Some of the world's densest shipping traffic — signal constantly","Width rarely exceeds 355km — shore always close","Water temp: 22–32°C — dehydration is primary threat","Suez Canal route means ships pass day and night"],
+    danger: "low", heading: "TOWARD NEAREST SHORE"
+  },
+
+  // ── PERSIAN GULF ──
+  {
+    name: "Persian Gulf", id: "persian",
+    test: (la,lo) => la > 23 && la < 30 && lo > 48 && lo < 57,
+    currents: "Counterclockwise gyre, tidal fluctuation significant, outflow through Strait of Hormuz",
+    follow: "Persian Gulf is small — max 300km wide, 990km long. Any coast is reachable. Outflow current through Strait of Hormuz is strong — if near Hormuz, it will carry you out to the Gulf of Oman.",
+    avoid: "Northern shallows near Kuwait/Iraq have complex tidal patterns and very shallow water — grounding risk. Industrial shipping lanes are busy but tight.",
+    funny: "Persian Gulf! Surrounded by UAE, Qatar, Bahrain, Kuwait, Saudi Arabia, Iran, Iraq, and Oman. That's 8 countries with coastlines. Every single one has some form of maritime presence. The Gulf is also packed with oil tankers, gas platforms, and patrol vessels. You will be found before you have time to write a dramatic diary entry. 🛢️",
+    tips: ["Max width: 300km — land is always close","Oil platform density is very high — emergency equipment on all platforms","Current exits through Strait of Hormuz eastward to Gulf of Oman","Water: 25–35°C — heatstroke and dehydration are serious threats"],
+    danger: "low", heading: "TOWARD NEAREST SHORE / HORMUZ IF SOUTH"
+  },
+
+  // ── GULF OF MEXICO ──
+  {
+    name: "Gulf of Mexico", id: "gulfmex",
+    test: (la,lo) => la > 18 && la < 31 && lo > -98 && lo < -81,
+    currents: "Loop Current (clockwise, entering from Caribbean, exiting through Florida Straits), warm-core eddies spinning off the Loop, coastal counter-currents",
+    follow: "Loop Current enters from the Yucatan Channel and exits via the Florida Straits into the Gulf Stream. If you can get into it, it carries you northeast toward Florida. Alternatively: you are surrounded by developed coastline on all sides — drift in any direction long enough and you'll hit land.",
+    avoid: "Warm-core eddies that pinch off from the Loop Current — circular, 200–400km across, can spin you in warm comfortable circles for weeks. Offshore oil platforms can help break your trajectory.",
+    funny: "Gulf of Mexico. Let me paint a picture: Texas to your west, Louisiana and Mississippi straight north, Alabama and Florida to the northeast, Mexico and the Yucatan to the south. You are in a bathtub surrounded by countries. The Loop Current will eventually take you toward Florida if you're patient. If not — drift any direction. You will hit a coast. The quality of the coast varies. 🦐",
+    tips: ["Surrounded by coastline on all sides — eventual landfall is near-certain","Offshore oil platform density: very high","Loop Current exits northeast toward Florida — use it","Hurricane season June–November significantly changes sea state"],
+    danger: "low", heading: "NORTHEAST (LOOP CURRENT) OR NEAREST COAST"
+  },
+
+  // ── CARIBBEAN ──
+  {
+    name: "Caribbean Sea", id: "carib",
+    test: (la,lo) => la > 9 && la < 23 && lo > -88 && lo < -59,
+    currents: "Caribbean Current (westward-northwest, 0.5–1.5 knots), North Equatorial Current feeding in from east, Antilles Current running along island arc",
+    follow: "Caribbean Current flows northwest toward the Gulf Stream. Also: the Caribbean contains over 7,000 islands. If you drift more than 200km without encountering land or a vessel, you're doing something remarkable in the wrong way.",
+    avoid: "Drifting southeast into the open Atlantic — that's the only direction away from land and traffic. Everything else eventually leads to an island or a coast.",
+    funny: "The Caribbean. Cruise ships. Sailing regattas. Charter yachts. Resort helicopters. Dive boats. Ferry services. There are more recreational vessels per square kilometer here than almost anywhere on Earth. The Caribbean Current flows northwest — relax into it. You'll be rescued, rehydrated, and possibly photographed by a tourist drone within 48 hours. 🍹",
+    tips: ["7,000+ islands — maximum distance to land rarely exceeds 200km","Cruise ship traffic is extremely high — signal any large vessel","Fresh water: collect during tropical squalls","Caribbean Current steady northwest, 0.5–1.5 knots"],
+    danger: "low", heading: "NORTHWEST (CARIBBEAN CURRENT)"
+  },
+
+  // ── SARGASSO SEA ──
+  {
+    name: "Sargasso Sea (North Atlantic Gyre Center)", id: "sargasso",
+    test: (la,lo) => la > 25 && la < 35 && lo > -75 && lo < -55,
+    currents: "Sargasso Sea is the interior of the North Atlantic Gyre — bounded by the Gulf Stream (west), North Atlantic Current (north), Canary Current (east), and North Equatorial Current (south). Interior: near-calm.",
+    follow: "Gulf Stream is to your west — try to reach it. It flows northeast at 2–4 knots toward the US coast and then to Europe's shipping lanes. West is your best direction.",
+    avoid: "The interior of the Sargasso itself — nearly no current, light winds historically, clear water, and essentially zero vessel traffic. Columbus drifted through here confused. You will too.",
+    funny: "Sargasso Sea. Congratulations — you're in the only sea on Earth with no coastline, bounded entirely by ocean currents. It's famous for being eerily calm and growing Sargassum seaweed. The water is gorgeous. Ships avoid the center because of light winds historically (hence the 'horse latitudes'). Gulf Stream is to the west — paddle that direction. The seaweed is technically edible. Good luck. 🌿",
+    tips: ["No current means paddling helps — go west toward Gulf Stream","Gulf Stream to the west — your escape route","Bermuda is inside the Sargasso but has active air and sea traffic","Sargassum seaweed can be eaten in small amounts and shelters fish"],
+    danger: "high", heading: "WEST TOWARD GULF STREAM"
+  },
+
+  // ── GULF STREAM CORRIDOR ──
+  {
+    name: "Gulf Stream / US East Coast", id: "gulfstream",
+    test: (la,lo) => la > 24 && la < 45 && lo > -82 && lo < -66,
+    currents: "Gulf Stream (core: northeast at 2–4 knots), Florida Current (near Florida), slope water to the west, cold Labrador Current meeting from the north near Cape Hatteras",
+    follow: "Gulf Stream is the Atlantic's superhighway — 2–4 knots northeast toward Europe. The US East Coast shipping corridor runs alongside it. One of the most heavily trafficked ocean zones in the world.",
+    avoid: "Getting west of the Gulf Stream into shallow coastal waters can trap you in counter-currents and estuaries. Getting east of it puts you in open Atlantic.",
+    funny: "US East Coast / Gulf Stream territory. You are in the maritime equivalent of Times Square. Every major port on the US East Coast — Miami, Savannah, Charleston, Norfolk, Baltimore, New York, Boston — feeds into these waters. The Gulf Stream heads northeast at 4 knots, free of charge. Container ships, cruise ships, naval vessels, Coast Guard, fishing boats. Signal something. It won't take long. 🗽",
+    tips: ["Gulf Stream: 2–4 knots northeast — ride it","US Coast Guard response: fastest in the world in this zone","Major ports: Miami, Charleston, Norfolk, New York, Boston","Cold Labrador water meets Gulf Stream near Cape Hatteras — can be rough"],
+    danger: "low", heading: "NORTHEAST (GULF STREAM)"
+  },
+
+  // ── BERMUDA TRIANGLE / WESTERN NORTH ATLANTIC ──
+  {
+    name: "Western North Atlantic / Bermuda Region", id: "wnatl",
+    test: (la,lo) => la > 22 && la < 38 && lo > -78 && lo < -59 && !( la > 25 && la < 35 && lo > -75 && lo < -55),
+    currents: "North Atlantic Gyre (clockwise), Gulf Stream on western boundary, North Atlantic Current branching northeast, surface winds variable",
+    follow: "Gulf Stream is to the west — aim for it. Once in it, you move northeast at 2–4 knots toward Europe's shipping lanes or back toward the US coast.",
+    avoid: "Drifting east into the central North Atlantic — fewer ships, weaker current, longer distances.",
+    funny: "Near Bermuda — the Bermuda Triangle. You've now contributed to the statistics. The Gulf Stream runs west of you; get into it. Bermuda itself has heavy air traffic and a functional Coast Guard. The Sargasso Sea currents are minimal here — paddling matters. The seaweed (Sargassum) will feel like it's judging you. It is. 🔺",
+    tips: ["Sargasso minimal current — paddling toward Gulf Stream (west) pays off","Bermuda has active air and sea traffic — good rescue probability","North Atlantic Current east of Gulf Stream — heads toward Europe","Signal immediately: visibility here is high in clear conditions"],
+    danger: "medium", heading: "WEST TOWARD GULF STREAM"
+  },
+
+  // ── NORTH ATLANTIC MAIN ──
+  {
+    name: "North Atlantic Ocean", id: "natl",
+    test: (la,lo) => la > 40 && la < 65 && lo > -55 && lo < -5,
+    currents: "North Atlantic Current (eastward, 0.5–1.5 knots), Labrador Current (cold, southward along North American coast), North Atlantic Gyre, sub-polar gyre",
+    follow: "North Atlantic Current flows northeast toward Europe — a continent hard to miss. This is the busiest transatlantic shipping corridor in the world: New York to London, Boston to Hamburg. Signal everything.",
+    avoid: "Labrador Current to the west brings cold Arctic water south along Canada's coast — hypothermia risk increases significantly in autumn and winter. Avoid being swept north.",
+    funny: "North Atlantic. The most crossed ocean in history. Transatlantic routes between North America and Europe run right through here — thousands of ships per year. The North Atlantic Current will carry you northeast toward Ireland, the UK, or mainland Europe. Unless it's winter, in which case also: hypothermia. The Titanic went down around here. You have one advantage it didn't: EPIRBs exist now. 🚢",
+    tips: ["Highest transatlantic shipping density in the world — signal constantly","North Atlantic Current: 0.5–1.5 knots northeast toward Europe","Winter water temps: 4–10°C — hypothermia risk serious","Icebergs possible north of 45°N in spring (April–July)"],
+    danger: "medium", heading: "NORTHEAST (N. ATLANTIC CURRENT)"
+  },
+
+  // ── SOUTH ATLANTIC ──
+  {
+    name: "South Atlantic Ocean", id: "satl",
+    test: (la,lo) => la > -50 && la < 0 && lo > -45 && lo < 20,
+    currents: "South Atlantic Gyre (counterclockwise): Brazil Current (southward along South America), South Atlantic Current (eastward at ~40°S), Benguela Current (northward along Africa), South Equatorial Current (westward)",
+    follow: "Which side are you on? West of center → South Equatorial or Brazil Current → South American coast. East of center → Benguela Current → West African coast (South Africa, Namibia, Angola). Either way the gyre circles counterclockwise.",
+    avoid: "The center of the South Atlantic Gyre — relatively calm, long way from both coasts. The South Atlantic is less trafficked than the North Atlantic.",
+    funny: "South Atlantic. Not many people come here intentionally, and even fewer end up lost here accidentally. The South Atlantic Gyre turns counterclockwise — west side goes south (Brazil Current), south edge goes east, east side goes north (Benguela). Think of it as a slow counterclockwise drain. Identify which quadrant you're in and ride the corresponding current toward South America or Africa. 🌍",
+    tips: ["Gyre flows counterclockwise — identify which side you're on","West side: Brazil Current → Brazil/Uruguay","East side: Benguela Current → South Africa/Namibia/Angola","South Atlantic has less shipping than North Atlantic — signal is critical"],
+    danger: "high", heading: "TOWARD NEAREST OCEAN GYRE EDGE"
+  },
+
+  // ── TROPICAL EAST ATLANTIC / GULF OF GUINEA ──
+  {
+    name: "Tropical East Atlantic / Gulf of Guinea", id: "gguinea",
+    test: (la,lo) => la > -10 && la < 10 && lo > -20 && lo < 10,
+    currents: "Guinea Current (eastward along West African coast), South Equatorial Current (westward at 0–10°S), North Equatorial Counter Current (eastward at 5–10°N), Congo/Benguela influence to the south",
+    follow: "Guinea Current flows east along the coast — toward Nigeria, Cameroon, Gabon. Heavily trafficked Gulf of Guinea shipping lanes. Alternatively South Equatorial Current heads west toward Brazil.",
+    avoid: "Getting caught in the Gulf of Guinea center — relatively calm water with complex counter-current interactions and increasing jellyfish density (this is true).",
+    funny: "Gulf of Guinea. The good news: West African shipping traffic is significant, particularly oil tankers heading to Nigeria. The Guinea Current flows east toward the coast. If you've gone too far west, the South Equatorial Current will helpfully take you to Brazil in a few weeks, which was how people accidentally 'discovered' Brazil in 1500. History could repeat. 🌊",
+    tips: ["Guinea Current flows east toward the African coast","Nigeria oil shipping traffic is significant in the eastern Gulf","South Equatorial goes west — will eventually reach Brazil","Water temp: 25–30°C — dehydration priority, not hypothermia"],
+    danger: "medium", heading: "EAST (GUINEA CURRENT) OR WEST (S. EQUATORIAL)"
+  },
+
+  // ── WEST AFRICA / CANARY CURRENT ──
+  {
+    name: "Northeast Atlantic / Canary Current", id: "canary",
+    test: (la,lo) => la > 15 && la < 40 && lo > -30 && lo < -5,
+    currents: "Canary Current (southward, 0.5–1 knot), North Equatorial Current (westward at lower latitudes), Azores Current (eastward at 35–40°N)",
+    follow: "Canary Current flows south along the Iberian Peninsula and Northwest Africa — Lisbon, Agadir, Dakar, Cape Verde. The Iberian and Moroccan coasts are active fishing areas.",
+    avoid: "Drifting west of the Canary Islands into the central North Atlantic — weakening current, increasing distance from land.",
+    funny: "Northeast Atlantic / Canary Current. The Portuguese have been using this current to sail to West Africa since 1415, so it's well-understood. It flows south. You'll pass the Canary Islands (developed, touristed), then the Moroccan coast, then Mauritania, then Senegal. Portuguese and Spanish fishing fleets are out here constantly. You'll be fine, probably. Vasco da Gama had less to complain about and he managed. 🐟",
+    tips: ["Canary Current: south at 0.5–1 knot toward NW Africa","Canary Islands (Spain) are an intermediate target with good rescue resources","Moroccan and Senegalese fishing fleets are active in these waters","Azores Islands are ~1,000–1,500km to the northwest — visible as an emergency target"],
+    danger: "low", heading: "SOUTH (CANARY CURRENT)"
+  },
+
+  // ── NORTH SEA / NORWEGIAN SEA ──
+  {
+    name: "North Sea / Norwegian Sea", id: "northy",
+    test: (la,lo) => la > 51 && la < 72 && lo > -5 && lo < 30,
+    currents: "North Atlantic Current entering from southwest (warm, northeast), Norwegian Current (northward along Norway), East Icelandic Current, Baltic outflow",
+    follow: "Norwegian Current flows north along the Norwegian coast — toward Norway, which is long and has many ports. North Sea has North Atlantic Current entering from the southwest. UK, Norway, Denmark, the Netherlands, Germany all reachable.",
+    avoid: "Going too far north toward the Norwegian Sea in winter — sea states are violent, and search-and-rescue response time increases with distance from shore.",
+    funny: "North Sea. About 700 oil and gas platforms. The entire North Sea oil industry's support vessels. Norwegian, British, Dutch, Danish, and German Coast Guards. Commercial shipping between major European ports. If you can't get rescued in the North Sea, you have made a series of extraordinary errors. Signal immediately. The weather is terrible but the rescue infrastructure is excellent. 🛢️",
+    tips: ["Extremely high density of oil platforms, support vessels, and shipping","Norwegian Current flows north along Norwegian coast","UK, Norway, Denmark all reachable with different current directions","Water is cold (6–14°C) — hypothermia risk serious; stay insulated"],
+    danger: "low", heading: "TOWARD NORWAY OR UK COAST"
+  },
+
+  // ── NORWEGIAN / BARENTS SEA ──
+  {
+    name: "Norwegian / Barents Sea", id: "barents",
+    test: (la,lo) => la > 70 && la < 80 && lo > -5 && lo < 50,
+    currents: "Norwegian Atlantic Current (northward, warm), Barents Sea opening circulation, East Greenland Current to the west",
+    follow: "Norwegian Current brings warm water northeast into the Barents Sea. Norway's northern ports (Tromsø, Hammerfest) and Svalbard are reachable. Russian fishing and naval vessels operate here.",
+    avoid: "Drifting toward the Barents Sea ice edge in winter — conditions deteriorate rapidly and rescue takes longer.",
+    funny: "Norwegian/Barents Sea. Cold, dark, and yet somehow full of fishing boats — Norwegians and Russians have been fishing these waters for centuries. The Norwegian Current is surprisingly warm for the latitude. Tromsø and Hammerfest are north of the Arctic Circle but fully functioning cities with harbors. Russian trawlers are everywhere. Wave at them. Wave vigorously. They will help. 🐟",
+    tips: ["Water: 2–8°C — hypothermia risk within hours","Norwegian Current flows northeast toward Svalbard","Russian and Norwegian fishing activity is very high","Norwegian Coast Guard has extensive Arctic capabilities"],
+    danger: "high", heading: "SOUTHEAST TOWARD NORWEGIAN COAST"
+  },
+
+  // ── LABRADOR SEA / NORTHWEST NORTH ATLANTIC ──
+  {
+    name: "Labrador Sea / NW Atlantic", id: "labrador",
+    test: (la,lo) => la > 45 && la < 65 && lo > -65 && lo < -45,
+    currents: "Labrador Current (cold, southward along Canadian coast), North Atlantic Current to the east, West Greenland Current",
+    follow: "Labrador Current flows south along Canada's coast — toward Newfoundland, Nova Scotia, then merging with Gulf Stream near Cape Hatteras. Canadian ports, fishing fleets, and Coast Guard are accessible.",
+    avoid: "West Greenland Counter Current — can drag you further north in the northwest. Also: icebergs are common south of Newfoundland in spring.",
+    funny: "Labrador Sea. Home of the Canadian Grand Banks — one of the most heavily fished areas in Atlantic history. Newfoundland fishermen have been here for 500 years. The Labrador Current is cold but flows south toward Nova Scotia and eventually into the Gulf Stream region. Your odds of encountering a Canadian Coast Guard vessel or fishing boat are excellent. They're very polite and will definitely rescue you. 🦞",
+    tips: ["Grand Banks: extremely high fishing vessel density","Labrador Current flows south toward Newfoundland/Nova Scotia","Water: 2–10°C — hypothermia risk; stay insulated","Icebergs possible April–August south of 48°N"],
+    danger: "medium", heading: "SOUTH (LABRADOR CURRENT)"
+  },
+
+  // ── GREENLAND ──
+  {
+    name: "Greenland Waters", id: "greenland",
+    test: (la,lo) => la > 60 && la < 84 && lo > -56 && lo < -18,
+    currents: "East Greenland Current (southward, cold, west side of Greenland), West Greenland Current (northward, east side), Irminger Current (warm, southwest Greenland)",
+    follow: "East Greenland Current flows south toward Iceland. Irminger Current on southwest Greenland is warmer and flows north before curving around. Head south toward Iceland and the shipping lane between Europe and North America.",
+    avoid: "North and east Greenland coast is essentially unpopulated and mostly ice-covered. North of 75°N on the east coast: no help available.",
+    funny: "Greenland waters. Home to 56,000 people spread across a country larger than Western Europe. The good news: Nuuk has a fully operational international airport and Coast Guard. The bad news: the East Greenland Current is cold, icy, and flows through some of the most desolate coastline on Earth. Get south of 65°N and your odds improve dramatically. Aim for Reykjavik if you're east. 🧊",
+    tips: ["East coast: East Greenland Current flows south toward Iceland","West coast: West Greenland Current flows north","Nuuk and southwest Greenland are populated and reachable","Water: -1°C to 5°C — extremely rapid hypothermia"],
+    danger: "critical", heading: "SOUTH TOWARD ICELAND / NUUK"
+  },
+
+  // ── ICELANDIC WATERS ──
+  {
+    name: "Icelandic / Sub-polar North Atlantic", id: "iceland",
+    test: (la,lo) => la > 60 && la < 70 && lo > -32 && lo < -5,
+    currents: "Irminger Current (warm, clockwise around Iceland's south), East Greenland Current (cold, passing west of Iceland), Icelandic fishing grounds circulation",
+    follow: "Irminger Current circles Iceland's southern coast — aim for it. Iceland's south and southwest coasts are populated and accessible. Heavy fishing traffic in Icelandic waters year-round.",
+    avoid: "East Greenland Current to the northwest — cold, icy, and heading away from populated areas.",
+    funny: "Icelandic waters. Iceland has the most active coast guard per capita of any nation on Earth, largely because their entire economy is fishing and they've needed to rescue fishermen since the Vikings. The Irminger Current keeps the south coast warmer than you'd expect. Head for Reykjavik. They have geothermal hot tubs waiting. 🌋",
+    tips: ["Irminger Current: warm, clockwise around Iceland's south coast","Extremely heavy fishing traffic year-round in Icelandic EEZ","Icelandic Coast Guard: well-equipped and fast","Water: 4–10°C — cold but manageable with insulation"],
+    danger: "medium", heading: "SOUTH COAST OF ICELAND"
+  },
+
+  // ── FAROE / UK NORTH ──
+  {
+    name: "Faroe-Shetland / Northern UK Waters", id: "faroe",
+    test: (la,lo) => la > 57 && la < 64 && lo > -12 && lo < 5,
+    currents: "North Atlantic Current (northeast), Norwegian Current branching off, Faroe Bank Channel flow",
+    follow: "North Atlantic Current flows northeast — carries you toward Norway or the Faroe Islands. UK coast (Scotland) is reachable to the south. Extremely heavy North Sea and Atlantic transit shipping.",
+    avoid: "Going further northwest into the open North Atlantic away from the shipping lanes.",
+    funny: "Faroe-Shetland channel. This is where the Norwegian Current branches off the North Atlantic Current, and where European shipping converges between the North Sea and Atlantic. The Faroe Islands are tiny, picturesque, and have a Coast Guard. Shetland is a short drift south. Scotland is further south. You're in good company with the fish and the oil tankers. 🐟",
+    tips: ["Some of the world's highest shipping traffic density","North Atlantic and Norwegian Currents both accessible","UK/Scottish Coast Guard: excellent response coverage","Water: 8–12°C — manageable with insulation"],
+    danger: "low", heading: "NORTHEAST OR SOUTH TOWARD UK"
+  },
+
+  // ── CALIFORNIA CURRENT ──
+  {
+    name: "California Current / US West Coast", id: "calcurrent",
+    test: (la,lo) => la > 25 && la < 50 && lo > -135 && lo < -115,
+    currents: "California Current (southward, 0.3–1 knot), Davidson Countercurrent (northward, nearshore in winter), Pacific Gyre edge, strong upwelling zones off major capes",
+    follow: "California Current flows south-to-southeast — toward Baja California, then curving west to join the North Equatorial Current. Shipping lanes between US West Coast ports and Asia run parallel to this coast.",
+    avoid: "Getting pushed offshore into the open North Pacific — the current gradually weakens offshore. Aim for shore, not deeper ocean.",
+    funny: "California Current / US West Coast. The good news: the California Current flows south and keeps you moving toward Mexico. The bad news: water is cold (12–18°C) despite the latitude because of upwelling. Kelp forests, sea otters, and container ships are your companions. The US Coast Guard's Pacific Area has excellent coverage from Alaska to San Diego. Signal anything heading to or from LA, Seattle, or San Francisco. 🦭",
+    tips: ["California Current: south at 0.3–1 knot along the coast","Cold water despite latitude — hypothermia risk within hours","Major shipping corridor: LA/Long Beach to Tokyo, Seattle to Shanghai","US Coast Guard Pacific: extensive air and sea coverage"],
+    danger: "medium", heading: "SOUTH (CALIFORNIA CURRENT)"
+  },
+
+  // ── ALASKA / BERING SEA ──
+  {
+    name: "Gulf of Alaska / Bering Sea", id: "alaska",
+    test: (la,lo) => la > 52 && la < 65 && lo > -175 && lo < -130,
+    currents: "Alaska Current (counterclockwise around Gulf of Alaska), Alaskan Stream (westward along Aleutians), Bering Sea circulation (complex), Alaska Coastal Current (northward into Bering)",
+    follow: "Alaska Current circles counterclockwise — ride it south toward the Pacific Northwest if in Gulf of Alaska. In Bering Sea: southeast toward the Aleutian Islands chain, which connects to Alaska proper.",
+    avoid: "Going north into the interior Bering Sea toward the Bering Strait — increasingly remote, cold, and ice-covered in winter.",
+    funny: "Gulf of Alaska / Bering Sea. You're in the richest fishing waters on Earth. The Alaskan pollock fishery alone employs thousands of vessels. You will encounter fishing boats. The question is temperature — Gulf of Alaska: 4–10°C, Bering Sea: -1°C to 8°C. Hypothermia is the main threat. Alaska Current circles south; ride it toward Kodiak, Juneau, or the Panhandle. Fish will probably find you before the Coast Guard does. 🐟",
+    tips: ["World's most active fishing area — vessel encounters very likely","Alaska Current circles south toward Pacific Northwest","Water: 4–10°C — hypothermia within 1–3 hours","Bering Sea in winter: ice-covered, -1°C, extreme hazard"],
+    danger: "high", heading: "SOUTH (ALASKA CURRENT)"
+  },
+
+  // ── NORTH PACIFIC GYRE ──
+  {
+    name: "North Pacific Gyre / Great Pacific Garbage Patch", id: "npgyre",
+    test: (la,lo) => la > 25 && la < 40 && lo > 155 && lo < -145,
+    currents: "North Pacific Gyre center (near-calm, minimal current), Kuroshio Extension to the west, North Pacific Current to the north, California Current to the east",
+    follow: "There is no great option from the center. North Pacific Current flows east — toward the US West Coast. Kuroshio Extension to the west eventually meets Japan-area shipping. North is better than south.",
+    avoid: "Staying in the gyre center — very low vessel traffic, no current to help you, maximum distance from all rescue infrastructure. This is the Great Pacific Garbage Patch. You'll have company: plastic.",
+    funny: "North Pacific Gyre center — The Great Pacific Garbage Patch. You've achieved the most remote position in the North Pacific. The good news: you'll have more plastic bags around you than anywhere else on the ocean. The bad news: they don't float toward anywhere useful either. North Pacific Current to the north will take you east toward California in a few months. The nearest shipping lanes are 500+ km away. Your EPIRB is not optional — it is the only plan. 🛢️",
+    tips: ["Your EPIRB/PLB is your only realistic rescue path","North Pacific Current north of you flows east toward US West Coast","Trans-Pacific shipping lanes pass north (40–45°N) — aim that direction","This is the least-trafficked part of the North Pacific — every day matters"],
+    danger: "critical", heading: "NORTH THEN EAST (N. PACIFIC CURRENT)"
+  },
+
+  // ── KUROSHIO / JAPAN ──
+  {
+    name: "Kuroshio Current / Western Pacific", id: "kuroshio",
+    test: (la,lo) => la > 25 && la < 45 && lo > 125 && lo < 155,
+    currents: "Kuroshio Current (northeastward, 2–4 knots, analogous to Gulf Stream), Oyashio Current (cold, southward from north), Kuroshio Extension (eastward across Pacific)",
+    follow: "Kuroshio flows northeast at 2–4 knots — one of the world's fastest currents. Japan's entire east coast runs alongside it. Japanese Coast Guard, fishing fleets, and coastal traffic are dense.",
+    avoid: "Oyashio Current to the north — cold water (4–8°C) and merges with Kuroshio creating a turbulent, confusing mixing zone.",
+    funny: "Kuroshio — 'Black Stream' — Japan's Gulf Stream. 2–4 knots northeast, one of the fastest permanent currents anywhere. Japan's east coast stretches from Kyushu to Hokkaido alongside it. Japanese maritime culture is deeply embedded — fishing boats, ferries, Coast Guard, and yes, whaling research vessels, all operate here. You will be found before you've finished worrying about it. 🗾",
+    tips: ["Kuroshio: 2–4 knots northeast — fastest accessible current","Japanese Coast Guard: world-class response, especially near coastline","Dense fishing traffic year-round in Japanese waters","Oyashio cold current from north — avoid being swept into it"],
+    danger: "medium", heading: "NORTHEAST (KUROSHIO)"
+  },
+
+  // ── EAST CHINA / YELLOW / JAPAN SEAS ──
+  {
+    name: "East China Sea / Yellow Sea / Sea of Japan", id: "eastchina",
+    test: (la,lo) => la > 25 && la < 50 && lo > 118 && lo < 135,
+    currents: "Tsushima Current (northward through Korea Strait into Sea of Japan), Yellow Sea tidal currents (complex), East China Sea main flow (northward into Kuroshio system)",
+    follow: "Tsushima Current flows north through the Korea Strait — carries you toward western Japan and Korea's southern coast. The Yellow Sea is shallow and bounded by China and Korea. East China Sea traffic converges near Shanghai and Taiwan.",
+    avoid: "Yellow Sea tidal patterns are complex and can trap you in coastal shallows between China and Korea — not immediately dangerous but disorienting.",
+    funny: "East China/Yellow/Japan Seas. You're in the most commercially trafficked maritime zone in the world by volume. Shanghai, Busan, Tokyo, Qingdao — four of the world's top 10 busiest ports are within range. The density of fishing vessels, cargo ships, and ferries here is staggering. If you have not been found within 24 hours, please check that your signal is actually working. 🚢",
+    tips: ["World's highest commercial shipping density","Tsushima Current flows north toward Korea/Japan","Numerous Chinese, Korean, Japanese coast guards operating","Tidal currents in Yellow Sea complex — can be strong"],
+    danger: "low", heading: "NORTH (TSUSHIMA CURRENT)"
+  },
+
+  // ── SOUTH CHINA SEA ──
+  {
+    name: "South China Sea", id: "scs",
+    test: (la,lo) => la > 0 && la < 25 && lo > 108 && lo < 122,
+    currents: "Winter: NE monsoon drives southwest surface flow. Summer: SW monsoon drives northeast surface flow. South China Sea gyre reverses seasonally.",
+    follow: "Check the season. November–April: currents flow southwest toward Borneo and Malaysia/Vietnam. May–October: currents flow northeast toward the Philippines and Taiwan. The South China Sea is surrounded by major maritime nations.",
+    avoid: "Shoals and reefs of the Spratly and Paracel Islands — navigation hazard and militarized zone. Be aware of military activity near disputed islands.",
+    funny: "South China Sea — one of the most geopolitically busy bodies of water on Earth. China, Vietnam, Philippines, Malaysia, Brunei, Taiwan, and occasionally the US Navy are all active here. If you're not found by a civilian vessel, you may be found by a navy. The currents reverse with monsoon season. Either way, land is within a few hundred km in every direction. 🌏",
+    tips: ["Currents reverse seasonally with monsoons","Winter (Nov–Apr): drift southwest toward Vietnam/Malaysia","Summer (May–Oct): drift northeast toward Philippines/Taiwan","Extremely high shipping traffic on routes between Indian Ocean and Pacific"],
+    danger: "medium", heading: "SW (WINTER) OR NE (SUMMER)"
+  },
+
+  // ── PHILIPPINE SEA ──
+  {
+    name: "Philippine Sea / Western Tropical Pacific", id: "philsea",
+    test: (la,lo) => la > 5 && la < 30 && lo > 122 && lo < 145,
+    currents: "North Equatorial Current (westward toward Philippines), Mindanao Current (southward along Philippines), Kuroshio starts here (northward)",
+    follow: "Kuroshio starts here, flowing northeast — follow it if you're north of 15°N. South of 15°N, North Equatorial Current flows west toward the Philippines — an archipelago of 7,100+ islands.",
+    avoid: "West Pacific tropical cyclone (typhoon) season — June to November. If you're adrift during this period, typhoon track prediction is critical.",
+    funny: "Philippine Sea. To your west: 7,100 Philippine islands. The North Equatorial Current flows west — toward all of them. The Kuroshio heads northeast toward Japan. Either direction leads somewhere with humans, rescue capability, and boats. The Philippines has a large maritime rescue organization and a culture built on the sea. Head west. 🏝️",
+    tips: ["NEC flows west toward Philippines — 7,100 islands to aim for","Kuroshio begins here heading northeast toward Japan","Typhoon season June–November — storm survival takes priority","Philippine Coast Guard is active and well-distributed across the archipelago"],
+    danger: "medium", heading: "WEST (NEC) OR NORTHEAST (KUROSHIO)"
+  },
+
+  // ── CORAL SEA / TASMAN SEA ──
+  {
+    name: "Coral Sea / Tasman Sea", id: "coral",
+    test: (la,lo) => la > -40 && la < -10 && lo > 148 && lo < 178,
+    currents: "East Australian Current (southward along Queensland coast), South Equatorial Current (westward in Coral Sea), Tasman Sea eddies, Sub-Antarctic Convergence to the south",
+    follow: "East Australian Current (EAC) flows south at 2–3 knots along the Australian coast — toward Sydney and the Sydney-to-Auckland shipping lane. In the Coral Sea, South Equatorial Current heads west toward Australia/Queensland.",
+    avoid: "Tasman Sea eddies can spin you temporarily. More critically: southern Tasman Sea approaches the Sub-Antarctic Convergence zone where conditions deteriorate significantly.",
+    funny: "Coral/Tasman Sea. The EAC — yes, the Finding Nemo one — flows south at 2–3 knots. Sydney is the target on the Australian side; Auckland on the New Zealand side. The Sydney-to-Auckland shipping lane is well-travelled. The Great Barrier Reef to your northwest is both navigation hazard and heavily touristed — dive boats everywhere in the Coral Sea section. Avoid the Southern Ocean to your south. It's not a destination. 🐠",
+    tips: ["EAC: 2–3 knots southward along Australian east coast","Sydney-Auckland shipping lane has good vessel traffic","Great Barrier Reef area: very high tourist and fishing vessel density","Southern Tasman: avoid — approaches harsh Sub-Antarctic conditions"],
+    danger: "medium", heading: "SOUTH (EAC) TOWARD SYDNEY/AUCKLAND"
+  },
+
+  // ── INDONESIAN THROUGHFLOW / BANDA SEA ──
+  {
+    name: "Indonesian Seas / Throughflow Region", id: "indo",
+    test: (la,lo) => la > -12 && la < 8 && lo > 108 && lo < 130,
+    currents: "Indonesian Throughflow (west to east seasonally, complex), Java Current, Banda Sea circulation, Lombok Strait and Makassar Strait strong tidal flows",
+    follow: "Indonesian Throughflow generally carries water from Pacific to Indian Ocean. But local currents in individual seas vary dramatically by season. In most Indonesian seas, land is within 100–200km in most directions.",
+    avoid: "Strong tidal currents in narrow straits (Lombok, Makassar, Sunda) can be dangerous for small vessels — strong eddies and standing waves.",
+    funny: "Indonesian seas. Indonesia has 17,000 islands and the world's largest archipelagic state. The maximum distance from a piece of Indonesian land is almost impossible to achieve if you're in these waters. Local fishing traffic is ubiquitous. The inter-island ferry system is the largest in the world. You will almost certainly encounter a traditional fishing boat before activating your EPIRB. Wave. They'll stop. 🏝️",
+    tips: ["17,000 islands — maximum distance to land is small","Local fishing traffic is extremely dense","Tidal currents in straits can be strong — be aware","Indonesian SAR (BASARNAS) operates throughout the archipelago"],
+    danger: "low", heading: "TOWARD NEAREST ISLAND"
+  },
+
+  // ── BAY OF BENGAL ──
+  {
+    name: "Bay of Bengal", id: "bengal",
+    test: (la,lo) => la > 5 && la < 23 && lo > 80 && lo < 100,
+    currents: "Northeast Monsoon Current (October–April: westward/southward), Southwest Monsoon Current (May–September: eastward/northward), Bay of Bengal gyre reverses seasonally",
+    follow: "Season-dependent. Oct–Apr: currents flow southwest toward Sri Lanka and India's east coast. May–Sep: currents flow northeast toward Bangladesh, Myanmar, and the Andaman Islands.",
+    avoid: "Bay of Bengal cyclone season (April–June and September–November) — some of the most powerful tropical cyclones in the world form here.",
+    funny: "Bay of Bengal. A semi-enclosed sea with India on one side, Bangladesh and Myanmar on the north, and Sri Lanka and the Andaman Islands filling the rest. No matter what direction you drift, you'll hit a densely populated coastline eventually. The currents reverse with the monsoon. The bigger concern is cyclone season — cyclones here are historically among the most deadly. If one is approaching, that takes priority over current direction. 🌀",
+    tips: ["Currents reverse with monsoon — check season","Oct–Apr: drift southwest toward India/Sri Lanka","May–Sep: drift northeast toward Bangladesh/Andamans","Cyclone season: Apr–Jun and Sep–Nov — storm behavior is survival priority"],
+    danger: "medium", heading: "SOUTHWEST (DRY SEASON) OR NORTHEAST (MONSOON)"
+  },
+
+  // ── ARABIAN SEA ──
+  {
+    name: "Arabian Sea", id: "arabian",
+    test: (la,lo) => la > 5 && la < 25 && lo > 55 && lo < 78,
+    currents: "Southwest Monsoon Current (summer: northeast along Indian coast), Northeast Monsoon Current (winter: westward/southward), Somali Current (seasonal reversal — intensifies dramatically in summer)",
+    follow: "Summer (May–Sep): Somali Current intensifies dramatically northward — toward Oman and the Arabian Peninsula coast. Winter: westward flow toward the African coast. Indian west coast is always an option.",
+    avoid: "The Somali Current in summer is one of the world's fastest seasonal currents (up to 3.5 knots) — it can take you north very fast, which is fine, but plan accordingly.",
+    funny: "Arabian Sea. This is the main route between the Indian Ocean and the Suez Canal. Some of the world's most important shipping lanes cross here — oil from the Persian Gulf, container ships between Europe and Asia. The Indian Coast Guard operates the entire Indian coast. The Somali Current in summer moves north at speeds competitive with the Gulf Stream. And Oman/UAE/India are all within reach. You're not in great shape, but you're not in terrible shape. 🕌",
+    tips: ["Major international shipping lane — high vessel traffic","Somali Current (summer): up to 3.5 knots northward","Indian Coast Guard: extensive coverage along 7,500km of coastline","Water: 25–30°C — dehydration and heat are primary concerns"],
+    danger: "medium", heading: "TOWARD INDIAN COAST OR ARABIAN PENINSULA"
+  },
+
+  // ── INDIAN OCEAN (GENERAL) ──
+  {
+    name: "Central / South Indian Ocean", id: "indian",
+    test: (la,lo) => la > -40 && la < 25 && lo > 40 && lo < 100,
+    currents: "South Indian Ocean Gyre (counterclockwise): South Equatorial Current (westward), East Madagascar Current (southward), Agulhas Current (strong, southwestward along South Africa), West Australian Current (northward)",
+    follow: "Identify your position in the gyre. West of center → South Equatorial Current takes you west toward East Africa/Madagascar. South → Agulhas Current toward South Africa. East → West Australian Current northward toward Australia's west coast.",
+    avoid: "The Agulhas Retroflection south of South Africa — where the Agulhas Current suddenly turns back east. The resulting 'Agulhas rings' (giant spinning eddies) can trap you in circular motion far from land.",
+    funny: "Indian Ocean — the third largest ocean, home to the Agulhas, the most treacherous shipping current in the world. The South Indian Ocean Gyre turns counterclockwise. Identify your quarter: northwest for Africa, southwest for South Africa, southeast for Australia, northeast for India. The challenge: it's big. EPIRB is not optional. Also: this is where MH370 went. Don't be MH370. 🛸",
+    tips: ["South Indian Gyre counterclockwise — identify your quadrant","West: drift west toward East Africa","East: West Australian Current north toward Perth/Fremantle","Agulhas Current south of 35°S is treacherous — avoid retroflection zone"],
+    danger: "high", heading: "TOWARD NEAREST GYRE EDGE"
+  },
+
+  // ── WEST AUSTRALIA ──
+  {
+    name: "West Australia / Eastern Indian Ocean", id: "westaus",
+    test: (la,lo) => la > -40 && la < -15 && lo > 108 && lo < 130,
+    currents: "West Australian Current (northward, cold, upwelling), Leeuwin Current (southward nearshore, warm — counterintuitive), South Indian Current",
+    follow: "Nearshore Leeuwin Current flows south — toward Perth then Cape Leeuwin. Offshore West Australian Current flows north. For rescue, coast is your target: Perth's coast is well-patrolled and the Leeuwin Current keeps nearshore water accessible.",
+    avoid: "Going far offshore away from the Leeuwin Current and into the open South Indian Ocean. Rescue resources thin dramatically offshore.",
+    funny: "West Australian coast. Western Australia is vast and the offshore waters are among the most isolated in the Southern Hemisphere. The Leeuwin Current (counterintuitively running south close to shore) will carry you toward Perth. Perth has major port infrastructure, Australian Border Force maritime patrol, and is genuinely a world-class city. The alternative is the open South Indian Ocean. Prefer Perth. 🦘",
+    tips: ["Leeuwin Current: nearshore, southward toward Perth","Perth has major port and rescue infrastructure","Australian Maritime Safety Authority (AMSA) covers these waters","Offshore: West Australian Current northward but rescue resources thin"],
+    danger: "medium", heading: "SOUTHEAST TOWARD PERTH (LEEUWIN CURRENT)"
+  },
+
+  // ── MID-PACIFIC (TROPICAL) ──
+  {
+    name: "Tropical Central Pacific", id: "tropicpac",
+    test: (la,lo) => la > -10 && la < 20 && lo > 160 && lo < -140,
+    currents: "North Equatorial Current (westward, 0.3–0.5 knots), South Equatorial Current (westward), North Equatorial Countercurrent (eastward, 5–10°N), El Niño/La Niña alter these significantly",
+    follow: "NEC flows west toward Micronesia and the Philippines. NECC (5–10°N) flows east toward Central America. If you can reach the NECC, it heads east toward populated Pacific coast. Otherwise, west toward Pacific island chains.",
+    avoid: "ITCZ (Inter-Tropical Convergence Zone) — zone of squalls, variable winds, confused seas and no useful current near the equator.",
+    funny: "Tropical Central Pacific. You have achieved maximum oceanic remoteness. The nearest land is probably Kiribati, the Marshall Islands, or whatever random atoll is 500–800km away. North Equatorial Current flows west toward Micronesia. The NECC (5–10°N) flows east if you can reach it. Either involves weeks of drifting. Your EPIRB covers this zone via satellite — activate it, then use this time to think carefully about your life choices. 🌺",
+    tips: ["EPIRB is not optional — it is the plan","NEC: west toward Micronesia/Philippines","NECC (5–10°N): east toward Central America — if reachable","Collect every drop of rainwater — ITCZ brings squalls"],
+    danger: "critical", heading: "WEST (NEC) OR EAST VIA NECC (5–10°N)"
+  },
+
+  // ── SOUTH PACIFIC ──
+  {
+    name: "South Pacific Ocean", id: "southpac",
+    test: (la,lo) => la > -40 && la < -10 && lo > -150 && lo < -80,
+    currents: "South Pacific Gyre (counterclockwise): South Equatorial Current (westward), East Australian Current (southward), South Pacific Current (eastward), Humboldt/Peru Current (northward along South America)",
+    follow: "West of center → South Equatorial Current toward Pacific Islands (Fiji, Tonga, Samoa). East of center → Humboldt/Peru Current northward toward Chile, Peru, Ecuador. South edge → South Pacific Current eastward.",
+    avoid: "Center of the South Pacific Gyre — a vast void of minimal current, minimal traffic, maximum isolation. The remotest point on Earth from any land (Point Nemo) is in this gyre.",
+    funny: "South Pacific Gyre. Point Nemo — the furthest point from any land on Earth — is in here. If you're near Point Nemo (48.9°S, 123.4°W), the nearest humans may be astronauts on the ISS passing overhead at 400km. This is not a comforting thought. The Humboldt Current to the east runs north toward South America. French Polynesia to the west. Neither is close. EPIRB. Now. 🏝️",
+    tips: ["Point Nemo region: most isolated on Earth — EPIRB only viable option","East: Humboldt/Peru Current north toward Chile/Peru","West: SEC west toward Pacific island chains","South Pacific has significantly less shipping than North Pacific"],
+    danger: "critical", heading: "EAST (HUMBOLDT) OR WEST (SEC)"
+  },
+
+  // ── PERU / HUMBOLDT CURRENT ──
+  {
+    name: "Humboldt / Peru Current", id: "humboldt",
+    test: (la,lo) => la > -40 && la < 5 && lo > -90 && lo < -70,
+    currents: "Peru (Humboldt) Current (cold, northward, very productive — most productive ocean zone on Earth), South Equatorial Current branching west, Peru Undercurrent (poleward below surface)",
+    follow: "Humboldt Current flows north along the South American west coast — toward Ecuador and eventually Central America. Extremely productive fishing waters — Peruvian anchovy fleet alone is the largest in the world.",
+    avoid: "Going far offshore away from the coast — current weakens and you lose the benefit of the fishing fleet density.",
+    funny: "Humboldt Current. You're in the ocean's greatest buffet — the most biologically productive waters in the world. Unfortunately this also means cold water (14–22°C despite tropical latitude) because of the deep cold upwelling. The Peruvian fishing fleet is enormous. The Chilean coast guard is active. The current flows north — toward Peru, Ecuador, and eventually Central America. Also: sea lions, penguins, and blue-footed boobies will judge you. 🐧",
+    tips: ["World's largest fishing fleet per area — vessel encounters very likely","Humboldt Current: north along South American coast","Cold water despite latitude — upwelling keeps it 14–22°C","Chilean and Peruvian Coast Guards both operate here"],
+    danger: "medium", heading: "NORTH (HUMBOLDT CURRENT)"
+  },
+
+  // ── SOUTH EAST PACIFIC / CHILE ──
+  {
+    name: "Southeast Pacific", id: "sepac",
+    test: (la,lo) => la > -60 && la < -20 && lo > -110 && lo < -65,
+    currents: "South Pacific Current (eastward), Humboldt/Peru Current system beginning (northward close to coast), ACC begins near 55°S",
+    follow: "South Pacific Current flows eastward — toward Chile and the Drake Passage approach. Humboldt Current begins here flowing north. Chilean coast is the target — long but accessible.",
+    avoid: "Going south toward 55°S where the ACC begins — conditions deteriorate rapidly and approach the Southern Ocean.",
+    funny: "Southeast Pacific. Chile's coastline is famously long — the longest in the Western Hemisphere at ~6,400km. The Humboldt begins near here, and the South Pacific Current approaches from the west. There's basically a conveyor belt aimed at Chile. The Chilean Navy and Coast Guard operate one of the more underrated maritime rescue services on Earth. Head east. You'll hit something. 🌊",
+    tips: ["South Pacific Current flows east toward Chile","Humboldt Current starts here — north toward Peru/Ecuador also viable","Chilean Coast Guard (Armada) covers extensive southern coastline","Approaching Drake Passage (south of 55°S) is a serious escalation"],
+    danger: "high", heading: "EAST TOWARD CHILE"
+  },
+
+  // ── NORTH PACIFIC MAIN ──
+  {
+    name: "Central / North Pacific", id: "npac",
+    test: (la,lo) => la > 40 && la < 60 && lo > 160 && lo < -145,
+    currents: "North Pacific Current (eastward, 0.3–0.8 knots), Sub-Arctic Gyre, Aleutian Current, occasional Kuroshio Extension influence from the west",
+    follow: "North Pacific Current flows east — toward the US West Coast (British Columbia, Washington, Oregon, Northern California). Trans-Pacific shipping lanes (Asia to North America) run through here at 40–50°N.",
+    avoid: "Going south into the North Pacific Gyre center — fewer ships, weaker current.",
+    funny: "Central North Pacific. The trans-Pacific shipping lanes — Tokyo to Los Angeles, Busan to Seattle — run right through this zone around 40–45°N. The North Pacific Current flows east. If you stay near 40–45°N and drift east, you will cross multiple trans-Pacific shipping lanes. Container ships, bulk carriers, tankers. They are big and you are small, so a mirror or flare at the right moment is critical. 🚢",
+    tips: ["Trans-Pacific shipping lanes at 40–45°N — stay in this band","North Pacific Current: east at 0.3–0.8 knots","US/Canada West Coast: British Columbia to California within reach","EPIRB covers this zone — activate immediately if you have one"],
+    danger: "high", heading: "EAST (N. PACIFIC CURRENT)"
+  },
+
+  // ── BERING STRAIT ──
+  {
+    name: "Bering Strait / Chukchi Sea", id: "bering",
+    test: (la,lo) => la > 62 && la < 72 && lo > -175 && lo < -160,
+    currents: "Bering Sea transport northward through strait into Arctic, Alaska Coastal Current, complex shallow-water flows",
+    follow: "Get south out of the strait region — Alaska's western coast (Nome, Kotzebue) is to the east. Russia's Chukotka coast is to the west. Both have populations and, more importantly, warmer air and Coast Guard presence.",
+    avoid: "Going north through the strait into the Chukchi Sea — this transitions into the Arctic and ice cover increases seasonally.",
+    funny: "Bering Strait. You are in the place where Asia and North America almost touch — 85km apart at the narrowest. Russia is literally visible on a clear day. Alaska is right there. This is the route by which humans first populated the Americas ~20,000 years ago. It was hard then and it's hard now. Water is 2–8°C. Nome, Alaska is the nearest significant settlement. The US and Russian Coast Guards both operate nearby. Get out of the water. Immediately. 🧊",
+    tips: ["Russia visible from Alaska — 85km separation at narrowest","Nome, Alaska is nearest major settlement to the east","Water: 2–8°C — hypothermia in under 30 minutes","US and Russian Coast Guards both operate here"],
+    danger: "critical", heading: "SOUTH OR EAST TOWARD ALASKA"
+  },
+
+  // ── SEA OF OKHOTSK ──
+  {
+    name: "Sea of Okhotsk", id: "okhotsk",
+    test: (la,lo) => la > 44 && la < 63 && lo > 135 && lo < 163,
+    currents: "Cyclonic (counterclockwise) gyre, cold water outflow through Kuril Islands, Oyashio Current influence to the south",
+    follow: "Counterclockwise gyre — west side moves south toward Sakhalin and Hokkaido (Japan). South side exits through Kuril Islands toward the Pacific. Both Hokkaido (Japan) and Sakhalin (Russia) have active fishing industries.",
+    avoid: "Northern Sea of Okhotsk is ice-covered October–June. Going north means ice, and ice-navigating without a vessel is a very fast path to a very bad outcome.",
+    funny: "Sea of Okhotsk. Russian fishing factory ships, Japanese crab fishing boats, and Soviet-era infrastructure scattered around. Sakhalin has offshore oil platforms. Hokkaido has the Japanese mainland attached. The cyclonic gyre moves counterclockwise — ride the west side south. It's cold (0–10°C) and can ice over significantly in winter, but the fishing industry keeps vessel traffic reasonably high. 🦀",
+    tips: ["Russian and Japanese fishing fleets are very active here","Counterclockwise gyre — west side south toward Sakhalin/Hokkaido","Northern zone ices over October–June","Water: 0–10°C — hypothermia very fast"],
+    danger: "high", heading: "SOUTH (WEST SIDE OF GYRE)"
+  },
+
+  // ── MOZAMBIQUE CHANNEL ──
+  {
+    name: "Mozambique Channel / SE Africa", id: "mozambique",
+    test: (la,lo) => la > -27 && la < -10 && lo > 32 && lo < 48,
+    currents: "Mozambique Channel eddies (alternating direction eddies move south), East Madagascar Current (southward), Agulhas Current begins here",
+    follow: "Generally southward flow along both Mozambique and Madagascar coasts. Agulhas Current intensifies to the south — powerful, take it south toward Durban and South Africa.",
+    avoid: "The alternating Mozambique eddies in the center of the channel can reverse your direction temporarily. They're large (200–300km across) and slow-moving — you'll know when you're in one if your drift direction becomes circular.",
+    funny: "Mozambique Channel. Narrower than you think (at one point 460km), with Mozambique and Madagascar on either side. Both have coastlines, fishing communities, and eventually coast guards. The Agulhas Current starts here and intensifies toward Durban — South Africa's busiest eastern port. Drift south. Shark season is year-round here, but so is rescue. 🦈",
+    tips: ["Channel narrows to 460km — both coasts accessible","Agulhas Current intensifies southward toward South Africa","Mozambique and Madagascar fishing communities are coastal","South African Coast Guard operates in southern channel"],
+    danger: "medium", heading: "SOUTH (TOWARD AGULHAS)"
+  },
+
+  // ── AGULHAS CURRENT / SOUTH AFRICA ──
+  {
+    name: "Agulhas Current / South Africa", id: "agulhas",
+    test: (la,lo) => la > -38 && la < -25 && lo > 25 && lo < 42,
+    currents: "Agulhas Current (southwestward, 2–4 knots — one of the world's strongest), Agulhas Bank shallow water, Agulhas Retroflection zone south of Cape of Good Hope",
+    follow: "Agulhas carries you southwest toward Cape Town at 2–4 knots — fast and directional. Durban, Port Elizabeth, Cape Town are all on this coast. Heavily trafficked shipping route from Indian Ocean to Atlantic rounds the Cape.",
+    avoid: "Agulhas Retroflection — south of the Cape, the current suddenly turns back east, creating powerful eddies (Agulhas rings) that can spin you in circles far from land. Don't pass the Cape if you can avoid it.",
+    funny: "Agulhas Current. Moving at 2–4 knots toward Cape Town. One of the world's fastest and most powerful currents. Ships rounding the Cape have to fight it regularly. Rogue waves are possible here when swell opposes the current — up to 30m waves have been documented. You're being carried fast toward South Africa's most developed coast. Cape Town has an international airport and rescue infrastructure. Signal everything. Try not to get hit by a rogue wave. 🌊",
+    tips: ["Agulhas: 2–4 knots southwest toward Cape Town","Rogue waves possible when swell opposes current — significant hazard","Durban, Port Elizabeth, Cape Town all on this coast","Cape rounding (Agulhas Retroflection) creates extreme eddies — avoid"],
+    danger: "medium", heading: "SOUTHWEST (AGULHAS TOWARD CAPE TOWN)"
+  },
+
+  // ── EAST AFRICA / SOMALI CURRENT ──
+  {
+    name: "East Africa / Somali Current Region", id: "eastafrica",
+    test: (la,lo) => la > -5 && la < 15 && lo > 40 && lo < 55,
+    currents: "Somali Current (reverses seasonally: NE in winter/south, SW in summer/north at up to 3.5 knots — fastest seasonal current in the world), East African Coastal Current",
+    follow: "Summer (Jun–Sep): Somali Current moves north at 2–3.5 knots — toward Somalia and Oman. Winter (Nov–Feb): it reverses, moving south toward Tanzania and Kenya.",
+    avoid: "Active piracy zones off the Somali coast and Gulf of Aden — any rescue vessel here will be armed. This is a genuine secondary hazard. In the Gulf of Aden, naval coalition patrols exist but so do pirates.",
+    funny: "East African waters / Somali Current. The Somali Current in summer is the fastest seasonal current in the world at 3.5 knots — faster than a typical rower. It reverses completely in winter. The good news: East African fishing communities are coastal and you'll likely encounter them. The complicated news: Gulf of Aden piracy is a real secondary concern. Mombasa, Dar es Salaam, and Zanzibar are all viable rescue destinations to the south. 🏴‍☠️",
+    tips: ["Somali Current: fastest seasonal current — 2–3.5 knots","Summer: north toward Somalia/Oman. Winter: south toward Kenya/Tanzania","Gulf of Aden: naval coalition patrols present but piracy is a real risk","Mombasa and Dar es Salaam have good rescue infrastructure"],
+    danger: "high", heading: "NORTH (SUMMER) OR SOUTH (WINTER)"
+  },
+
+  // ── NORTH EQUATORIAL COUNTER CURRENT / TROPICAL ATLANTIC ──
+  {
+    name: "Tropical Atlantic / Equatorial Zone", id: "tropicatl",
+    test: (la,lo) => la > -5 && la < 15 && lo > -40 && lo < 15,
+    currents: "North Equatorial Countercurrent (NECC, eastward at 3–10°N), South Equatorial Current (westward at 0–20°S), Guinea Current (eastward near African coast), Equatorial Undercurrent below surface",
+    follow: "If 3–10°N: NECC flows east toward West Africa — coastline and fishing communities. If south of equator: South Equatorial Current flows west toward Brazil. Either direction ends in a continent.",
+    avoid: "The ITCZ (Inter-Tropical Convergence Zone) near the equator — variable winds, squalls, confused sea state, and weak/variable currents.",
+    funny: "Tropical Atlantic. You're between two continents that are both getting closer — South America to the west, Africa to the east. The North Equatorial Countercurrent flows east (toward Africa) if you're between 3–10°N. The South Equatorial Current flows west toward Brazil if you're south of the equator. Either direction: a continent. This is not remoteness. This is a choice of destination. Choose wisely (Africa has better surfing; Brazil has better food). 🌍",
+    tips: ["NECC (3–10°N): east toward West Africa","SEC (south of equator): west toward Brazil","West African shipping (Gulf of Guinea) traffic is significant","Collect rainwater during ITCZ squalls"],
+    danger: "medium", heading: "EAST (NECC IF 3–10°N) OR WEST (SEC IF SOUTH)"
+  },
+
+  // ── GENERIC NORTH PACIFIC WEST ──
+  {
+    name: "Western North Pacific / East Asia", id: "wnpac",
+    test: (la,lo) => la > 10 && la < 40 && lo > 130 && lo < 160,
+    currents: "North Equatorial Current (westward toward Philippines), Kuroshio (northeastward from Taiwan), Philippine Sea circulation, North Pacific Transition Zone",
+    follow: "Kuroshio sweeps northeast — toward Japan, which is nearby and densely populated. NEC flows west toward the Philippines — 7,100 islands. Either direction works.",
+    avoid: "Open Pacific eastward — weakening current, increasing distance from land and shipping.",
+    funny: "Western North Pacific. Japan is to your north. Philippines to your west. Taiwan is around. Some of the most active shipping lanes in the world run through here — China, Korea, Japan, Taiwan all depend on this corridor. If a ship doesn't find you, it's because you haven't signaled loudly enough. The Kuroshio is right here. Get in it. 🗾",
+    tips: ["World's busiest shipping corridor for goods","Kuroshio: northeast toward Japan at 2–4 knots","NEC: west toward Philippines","Multiple coast guards: Japan, Philippines, Taiwan, South Korea"],
+    danger: "low", heading: "NORTHEAST (KUROSHIO) OR WEST (NEC)"
+  }
+];
+
+// ═══════════════════════════════════════════════════════════════
+// COORDINATE PARSER
+// Handles: "35.2, -117.4" · "35°N 117°W" · "35 N 117 W"
+// ═══════════════════════════════════════════════════════════════
+function parseCoordinates(input) {
+  const s = input.trim();
+
+  // Decimal degrees: "35.2, -117.4" or "35.2 -117.4" or "-12.5, 45.3"
+  const decMatch = s.match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (decMatch) {
+    const la = parseFloat(decMatch[1]);
+    const lo = parseFloat(decMatch[2]);
+    if (la >= -90 && la <= 90 && lo >= -180 && lo <= 180) return [la, lo];
+  }
+
+  // DMS-style: "35°12'N 117°30'W" or "35°N 117°W" or "35N 117W"
+  const dmsMatch = s.match(/(\d{1,3})(?:°(\d{1,2})'?)?(?:(\d{1,2})"?)?\s*([NSns])\s*[,\s]?\s*(\d{1,3})(?:°(\d{1,2})'?)?(?:(\d{1,2})"?)?\s*([EWew])/);
+  if (dmsMatch) {
+    let la = parseFloat(dmsMatch[1]) + (dmsMatch[2] ? parseFloat(dmsMatch[2])/60 : 0) + (dmsMatch[3] ? parseFloat(dmsMatch[3])/3600 : 0);
+    let lo = parseFloat(dmsMatch[5]) + (dmsMatch[6] ? parseFloat(dmsMatch[6])/60 : 0) + (dmsMatch[7] ? parseFloat(dmsMatch[7])/3600 : 0);
+    if (/[Ss]/.test(dmsMatch[4])) la = -la;
+    if (/[Ww]/.test(dmsMatch[8])) lo = -lo;
+    if (la >= -90 && la <= 90 && lo >= -180 && lo <= 180) return [la, lo];
+  }
+
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FUZZY PLACE LOOKUP
+// Matches input against PLACES database
+// ═══════════════════════════════════════════════════════════════
+function lookupPlace(input) {
+  const normalized = input.toLowerCase().trim()
+    .replace(/[^\w\s]/g, ' ')
+    .replace(/\s+/g, ' ');
+
+  // Exact match first
+  if (PLACES[normalized]) return { coords: PLACES[normalized], resolvedName: input };
+
+  // Substring match — find longest key that the input contains
+  let best = null, bestLen = 0;
+  for (const [key, coords] of Object.entries(PLACES)) {
+    if (normalized.includes(key) && key.length > bestLen) {
+      best = { coords, resolvedName: key };
+      bestLen = key.length;
+    }
+  }
+  if (best) return best;
+
+  // Reverse: does any key contain significant words from the input?
+  const words = normalized.split(' ').filter(w => w.length > 3);
+  for (const word of words) {
+    for (const [key, coords] of Object.entries(PLACES)) {
+      if (key.includes(word) && word.length > bestLen) {
+        best = { coords, resolvedName: key };
+        bestLen = word.length;
+      }
+    }
+  }
+  if (best) return best;
+
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ZONE LOOKUP
+// Given lat/lon, find the best matching current zone
+// ═══════════════════════════════════════════════════════════════
+function findZone(lat, lon) {
+  // Normalize longitude to -180..180
+  while (lon > 180) lon -= 360;
+  while (lon < -180) lon += 360;
+
+  for (const zone of ZONES) {
+    if (zone.test(lat, lon)) return zone;
+  }
+
+  // Fallback: find nearest zone by checking lat bands
+  if (lat > 60) return ZONES.find(z => z.id === 'arctic');
+  if (lat < -55) return ZONES.find(z => z.id === 'southern');
+  if (lat > 0 && lon > -80 && lon < -20) return ZONES.find(z => z.id === 'natl');
+  if (lat < 0 && lon > -60 && lon < 20) return ZONES.find(z => z.id === 'satl');
+  return ZONES.find(z => z.id === 'indian') || ZONES[0];
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DANGER CONFIG
+// ═══════════════════════════════════════════════════════════════
+const DANGER = {
+  low:      { label: 'MANAGEABLE',  desc: 'Survivable with correct action',       color: '#3dd68c', pct: 72 },
+  medium:   { label: 'SERIOUS',     desc: 'Act correctly and act now',            color: '#f5a623', pct: 45 },
+  high:     { label: 'CRITICAL',    desc: 'No more casual floating — signal now', color: '#e05252', pct: 24 },
+  critical: { label: 'DIRE',        desc: 'Every minute counts — EPIRB now',      color: '#ff2d55', pct: 8  }
+};
+
+const TIPS = [
+  "🛟 Float on your back to conserve energy. This is a multi-day event, not a sprint.",
+  "💧 Collect rainwater immediately. Dehydration kills in 3 days; saltwater accelerates it.",
+  "🪞 Signal mirror range: up to 16km. Use it every time a vessel or aircraft is visible.",
+  "🌡️ Water below 20°C carries serious hypothermia risk. Stay out of the water if possible.",
+  "🐟 Small fish gather under floating debris after day 1. Protein matters.",
+  "🚩 Make yourself visible: signal dye + mirror + EPIRB = dramatically faster rescue.",
+  "😴 Rest during peak sun hours (noon–4pm). Heat and UV burn energy and accelerate dehydration.",
+  "📡 EPIRB/PLB: 406 MHz = global satellite coverage. If you have one, activate it.",
+  "🦈 Sharks are less likely to kill you than dehydration. Prioritize water over shark-avoidance.",
+  "🌊 Riding wave crests adds 3–5km of visual range — useful for spotting vessels or land.",
+  "🧊 If cold water: keep arms and legs together (HELP position) to slow heat loss.",
+  "☀️ Cover exposed skin — sunburn accelerates dehydration and causes shock."
+];
+
+function getRandTips(n) {
+  return [...TIPS].sort(() => Math.random() - 0.5).slice(0, n);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BUILD OUTPUT
+// ═══════════════════════════════════════════════════════════════
+function buildOutput(zone, resolvedName, originalInput, lat, lon) {
+  const d = DANGER[zone.danger] || DANGER.medium;
+  const blockColor = { low:'green', medium:'yellow', high:'red', critical:'red' }[zone.danger] || 'yellow';
+  const locTips = (zone.tips || []).map(t => `<p>• ${t}</p>`).join('');
+  const genTips = getRandTips(4).map(t => `<p>${t}</p>`).join('');
+
+  const coordStr = lat !== null ? `${lat.toFixed(2)}°, ${lon.toFixed(2)}°` : '';
+  const resolveNote = resolvedName !== originalInput
+    ? `<div class="resolve-note">📍 Resolved "${originalInput}" → ${resolvedName}${coordStr ? ` (${coordStr})` : ''} → ${zone.name}</div>`
+    : coordStr
+      ? `<div class="resolve-note">📍 Coordinates ${coordStr} → ${zone.name}</div>`
+      : '';
+
+  return `
+    ${resolveNote}
+    <div class="result-block ${blockColor}">
+      <div class="result-label">🧭 Situation Assessment</div>
+      <div class="result-body">
+        <div class="meta-row">
+          <span class="meta-item">Location: <span class="meta-value">${resolvedName}</span></span>
+          ${coordStr ? `<span class="meta-item">Coords: <span class="meta-value">${coordStr}</span></span>` : ''}
+          <span class="meta-item">Zone: <span class="meta-value">${zone.name}</span></span>
+        </div>
+        <div class="meta-row" style="margin-top:0.4rem">
+          <span class="meta-item">Recommended heading: <span class="meta-value" style="color:var(--accent)">${zone.heading}</span></span>
+        </div>
+        <span class="status-pill" style="background:${d.color}22; color:${d.color}; border:1px solid ${d.color}44">
+          ${d.label} — ${d.desc}
+        </span>
+      </div>
+    </div>
+    <div class="result-block blue">
+      <div class="result-label">🌊 Major Currents in Your Area</div>
+      <div class="result-body"><p>${zone.currents}</p></div>
+    </div>
+    <div class="result-block green">
+      <div class="result-label">✅ Recommended — Follow These</div>
+      <div class="result-body"><p>${zone.follow}</p></div>
+    </div>
+    <div class="result-block red">
+      <div class="result-label">❌ Avoid — These Lead Nowhere Good</div>
+      <div class="result-body"><p>${zone.avoid}</p></div>
+    </div>
+    <div class="result-block yellow">
+      <div class="result-label">😬 The Brutal Truth</div>
+      <div class="result-body"><p style="font-style:italic">${zone.funny}</p></div>
+    </div>
+    <div class="result-block purple">
+      <div class="result-label">📋 Location-Specific Tips</div>
+      <div class="result-body">${locTips}</div>
+    </div>
+    <div class="result-block blue">
+      <div class="result-label">🛟 Core Survival Rules</div>
+      <div class="result-body">${genTips}</div>
+    </div>
+    <div id="plainText" style="display:none">OCEAN DRIFT SAVIOR — SURVIVAL ANALYSIS
+Location: ${resolvedName}${coordStr ? ` (${coordStr})` : ''} | Zone: ${zone.name}
+Heading: ${zone.heading} | Status: ${d.label} — ${d.desc}
+
+CURRENTS: ${zone.currents}
+FOLLOW: ${zone.follow}
+AVOID: ${zone.avoid}
+SITUATION: ${zone.funny}
+TIPS: ${(zone.tips||[]).join(' / ')}
+DISCLAIMER: Educational/entertainment only. In emergencies: EPIRB/PLB, GPS, Coast Guard.</div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAIN ANALYSIS
+// ═══════════════════════════════════════════════════════════════
+function analyzeLocation() {
+  const raw = document.getElementById('location-input').value.trim();
+  if (!raw) {
+    const el = document.getElementById('location-input');
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 400);
+    return;
+  }
+
+  let lat = null, lon = null, resolvedName = raw;
+
+  // 1. Try coordinate parse
+  const coords = parseCoordinates(raw);
+  if (coords) {
+    [lat, lon] = coords;
+    resolvedName = `${lat.toFixed(2)}°, ${lon.toFixed(2)}°`;
+  } else {
+    // 2. Try place lookup
+    const result = lookupPlace(raw);
+    if (result) {
+      [lat, lon] = result.coords;
+      resolvedName = result.resolvedName.replace(/\b\w/g, c => c.toUpperCase());
+    }
+  }
+
+  if (lat === null) {
+    // No match — show helpful error
+    const outputEl = document.getElementById('output');
+    const contentEl = document.getElementById('output-content');
+    contentEl.innerHTML = `
+      <div class="result-block red">
+        <div class="result-label">⚠ Location Not Recognized</div>
+        <div class="result-body">
+          <p>Could not find "<strong>${raw}</strong>" in the database.</p>
+          <p style="margin-top:0.5rem">Try one of these formats:</p>
+          <p>• <strong>City/country:</strong> Lagos, Norway, Bay of Bengal, Strait of Malacca</p>
+          <p>• <strong>Decimal coords:</strong> 35.5, -117.2</p>
+          <p>• <strong>DMS coords:</strong> 35°N 117°W</p>
+          <p>• <strong>Region:</strong> North Sea, Caribbean Sea, Gulf of Mexico, South Pacific</p>
+          <p style="margin-top:0.5rem; color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:0.78rem">~600 named locations in database plus full coordinate support</p>
+        </div>
+      </div>`;
+    outputEl.style.display = 'block';
+    outputEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+
+  const zone = findZone(lat, lon);
+  const outputEl  = document.getElementById('output');
+  const contentEl = document.getElementById('output-content');
+  contentEl.innerHTML = buildOutput(zone, resolvedName, raw, lat, lon);
+  outputEl.style.display = 'block';
+
+  // Animate meter
+  const d    = DANGER[zone.danger] || DANGER.medium;
+  const fill = document.getElementById('meterFill');
+  const pct  = document.getElementById('meterPct');
+  fill.style.background = d.color;
+  fill.style.width = '0%';
+  pct.textContent = '—';
+  pct.style.color = d.color;
+  setTimeout(() => {
+    fill.style.width = d.pct + '%';
+    pct.textContent  = d.pct + '%';
+  }, 80);
+
+  outputEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyOutput() {
+  const plain = document.getElementById('plainText');
+  if (!plain) return;
+  navigator.clipboard.writeText(plain.textContent.trim()).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.textContent = '✅ Copied';
+    setTimeout(() => { btn.classList.remove('copied'); btn.textContent = '📋 Copy'; }, 2000);
+  }).catch(() => alert('Could not copy automatically — select the text manually.'));
+}
+
+document.getElementById('location-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') analyzeLocation();
+});
+</script>
+</body>
+</html>
